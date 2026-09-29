@@ -17,6 +17,7 @@ import {
 import { getCartDetail } from "@/lib/services/cart";
 import { canTransitionOrder, canTransitionQuote } from "@/lib/state-machine";
 import { nextDocNo } from "@/lib/docno";
+import { enqueueEmail } from "@/lib/services/notify";
 
 export class OrderError extends Error {
   constructor(message: string) {
@@ -149,6 +150,15 @@ export async function createOrderFromCart(
 
     const cart = await tx.query.carts.findFirst({ where: eq(carts.memberId, memberId) });
     if (cart) await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+    await enqueueEmail(tx, {
+      memberId,
+      eventType: "ORDER_CREATED",
+      refId: o.id,
+      subject: `[B2B] 주문 ${o.orderNo} 접수`,
+      body: `주문 ${o.orderNo}가 접수되었습니다. 합계 ${o.grandTotal.toLocaleString("ko-KR")}원.${
+        pending ? ` 입금기한: ${o.paymentDueAt?.toISOString().slice(0, 16)}` : ""
+      }`,
+    });
     return o;
   });
 }

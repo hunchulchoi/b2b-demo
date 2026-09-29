@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { orders, shipments, orderStatusHistories } from "@/db/schema";
 import { canTransitionOrder } from "@/lib/state-machine";
+import { enqueueEmail } from "@/lib/services/notify";
 
 // 택배사 배송추적 링크 템플릿
 const COURIER_URLS: Record<string, (t: string) => string> = {
@@ -84,6 +85,15 @@ export async function registerShipments(
           toStatus: "SHIPPED",
           actorId: adminId,
           reason: `${row.courier} ${row.trackingNo}`,
+        });
+        await enqueueEmail(tx, {
+          memberId: o.memberId,
+          eventType: "ORDER_SHIPPED",
+          refId: o.id,
+          subject: `[B2B] 주문 ${o.orderNo} 발송 안내`,
+          body: `주문 ${o.orderNo}가 ${row.courier}(${row.trackingNo})로 발송되었습니다.${
+            trackingUrlFor(row.courier.trim(), row.trackingNo.trim()) ?? ""
+          }`,
         });
       });
       result.ok.push({ orderNo: row.orderNo, orderId: "" });

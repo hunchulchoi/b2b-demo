@@ -104,7 +104,7 @@ describe("48시간 미입금 자동취소 배치 (RULE-Q3, AC-18)", () => {
     expect(a2?.status).toBe("PAYMENT_PENDING");
 
     const emails = await db.execute(
-      sql`select * from email_outbox where ref_id = ${overdue.id}::uuid`,
+      sql`select * from email_outbox where ref_id = ${overdue.id}::uuid and event_type = 'ORDER_AUTO_CANCELLED'`,
     );
     expect((emails as unknown[]).length).toBe(1); // 취소 알림 적재
   });

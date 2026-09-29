@@ -9,6 +9,7 @@ import {
   accounts,
 } from "@/db/schema";
 import { canTransitionOrder } from "@/lib/state-machine";
+import { enqueueEmail } from "@/lib/services/notify";
 
 export class PaymentServiceError extends Error {
   constructor(message: string) {
@@ -55,6 +56,13 @@ export async function confirmBankTransfer(
       toStatus: "PAID",
       actorId: adminId,
       reason: opts.depositorName ? `무통장 입금확인 (${opts.depositorName})` : "무통장 입금확인",
+    });
+    await enqueueEmail(tx, {
+      memberId: o.memberId,
+      eventType: "ORDER_PAID",
+      refId: orderId,
+      subject: `[B2B] 주문 ${o.orderNo} 결제 확인`,
+      body: `주문 ${o.orderNo}의 입금이 확인되었습니다. 상품 준비를 시작합니다.`,
     });
     return updated;
   });

@@ -12,6 +12,7 @@ import { getCartDetail } from "@/lib/services/cart";
 import { calcLineAmounts, calcShippingFee } from "@/lib/pricing";
 import { canTransitionQuote } from "@/lib/state-machine";
 import { nextDocNo } from "@/lib/docno";
+import { enqueueEmail } from "@/lib/services/notify";
 
 export class QuoteError extends Error {
   constructor(message: string) {
@@ -159,6 +160,13 @@ export async function issueQuote(
       fromStatus: "REQUESTED",
       toStatus: "ISSUED",
       actorId: adminId,
+    });
+    await enqueueEmail(tx, {
+      memberId: q.memberId,
+      eventType: "QUOTE_ISSUED",
+      refId: quoteId,
+      subject: `[B2B] 견적서 ${q.quoteNo} 발행`,
+      body: `견적서 ${q.quoteNo}가 발행되었습니다. 합계 ${updated.grandTotal.toLocaleString("ko-KR")}원, 유효기간 ${validUntil}.`,
     });
     return updated;
   });
