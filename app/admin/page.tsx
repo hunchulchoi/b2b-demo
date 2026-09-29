@@ -24,6 +24,9 @@ export default async function AdminHome() {
         <li>
           <Link href="/admin/orders">주문 관리</Link>
         </li>
+        <li>
+          <Link href="/admin/shipments">송장 일괄 등록</Link>
+        </li>
       </ul>
     </main>
   );

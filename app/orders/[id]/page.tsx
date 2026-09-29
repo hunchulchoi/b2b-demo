@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
-import { orders, orderItems } from "@/db/schema";
+import { orders, orderItems, shipments } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
 import { PageHeader, StatusBadge } from "@/components/ui";
@@ -31,6 +31,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (o.accountId !== viewer.accountId && !isAdmin(viewer.role ?? "")) notFound();
 
   const items = await db.query.orderItems.findMany({ where: eq(orderItems.orderId, id) });
+  const shipment = await db.query.shipments.findFirst({ where: eq(shipments.orderId, id) });
 
   return (
     <main className="wrap wide">
@@ -47,6 +48,19 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         <p className="muted">
           입금 기한: {o.paymentDueAt?.toISOString().slice(0, 16).replace("T", " ")} (48시간 미입금 시
           자동 취소)
+        </p>
+      )}
+      {shipment?.trackingNo && (
+        <p className="muted">
+          {shipment.courier} <span className="num">{shipment.trackingNo}</span>
+          {shipment.trackingUrl && (
+            <>
+              {" "}
+              <a href={shipment.trackingUrl} target="_blank" rel="noreferrer">
+                배송추적 ↗
+              </a>
+            </>
+          )}
         </p>
       )}
       <table className="table">
