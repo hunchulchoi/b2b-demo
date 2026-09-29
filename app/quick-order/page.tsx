@@ -7,6 +7,7 @@ import { canOrder } from "@/lib/access";
 import { resolvePrices } from "@/lib/pricing-batch";
 import { PageHeader } from "@/components/ui";
 import QuickOrderTable from "./quick-order-table";
+import CsvUpload from "./csv-upload";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,11 @@ export default async function QuickOrderPage() {
 
   return (
     <main className="wrap wide">
-      <PageHeader title="퀵 오더 패드" sub="수량 입력 후 일괄 담기 — MOQ·포장배수 자동 검증" />
+      <PageHeader
+        title="퀵 오더 패드"
+        sub="수량 입력 후 일괄 담기 — MOQ·포장배수 자동 검증"
+        actions={<CsvUpload />}
+      />
       <QuickOrderTable products={data} />
     </main>
   );
