@@ -22,6 +22,7 @@ export default async function Nav() {
           {me && <Link href="/cart">장바구니</Link>}
           {me && <Link href="/orders">주문내역</Link>}
           {me && <Link href="/quotes">견적</Link>}
+          <Link href="/support">고객센터</Link>
           {me && isAdmin(me.role) && <Link href="/admin">관리</Link>}
         </nav>
         <div className="gnb-right">

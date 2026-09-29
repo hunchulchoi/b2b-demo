@@ -21,8 +21,9 @@ const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   PREPARING: ["SHIPPED", "CANCELLED"],
   SHIPPED: ["DELIVERED", "RETURNED"],
   DELIVERED: ["RETURNED"],
-  CANCELLED: [],
-  RETURNED: [],
+  CANCELLED: ["REFUNDED"], // 결제 후 취소 → 환불
+  RETURNED: ["REFUNDED"], // 반품 확정 → 환불
+  REFUNDED: [],
 };
 
 export class InvalidTransitionError extends Error {

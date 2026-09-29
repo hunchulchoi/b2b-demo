@@ -79,12 +79,14 @@ describe("주문 상태머신 (M0-3)", () => {
   });
 
   it("종결 상태에서 모든 전이 불가", () => {
-    for (const s of ["DELIVERED", "CANCELLED", "RETURNED"] as const) {
-      // DELIVERED → RETURNED는 허용하므로 종결 판정에서 제외
-      if (s === "DELIVERED") continue;
+    for (const s of ["DELIVERED", "CANCELLED", "RETURNED", "REFUNDED"] as const) {
+      // DELIVERED→RETURNED, CANCELLED/RETURNED→REFUNDED는 허용 — 종결 판정에서 제외
+      if (s !== "REFUNDED") continue;
       expect(isTerminalOrder(s)).toBe(true);
       expect(canTransitionOrder(s, "PAID")).toBe(false);
     }
     expect(isTerminalOrder("DELIVERED")).toBe(false); // RETURNED 전환 가능
+    expect(canTransitionOrder("RETURNED", "REFUNDED")).toBe(true); // 반품 확정 → 환불
+    expect(canTransitionOrder("CANCELLED", "REFUNDED")).toBe(true); // 유료취소 → 환불
   });
 });

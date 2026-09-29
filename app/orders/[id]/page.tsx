@@ -6,6 +6,7 @@ import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import ReorderButton from "./reorder-button";
+import OrderActions from "./order-actions";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -18,6 +19,7 @@ const LABEL: Record<string, string> = {
   DELIVERED: "배송완료",
   CANCELLED: "취소",
   RETURNED: "반품",
+  REFUNDED: "환불완료",
 };
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +42,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         sub={o.quoteId ? "견적 전환 주문" : undefined}
         actions={
           <>
-            <StatusBadge status={o.status} label={LABEL[o.status]} /> <ReorderButton orderId={o.id} />
+            <StatusBadge status={o.status} label={LABEL[o.status]} /> <ReorderButton orderId={o.id} />{" "}
+            <OrderActions orderId={o.id} status={o.status} />
           </>
         }
       />

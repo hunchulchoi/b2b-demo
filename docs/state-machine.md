@@ -44,8 +44,9 @@ stateDiagram-v2
     SHIPPED --> DELIVERED: 배송 완료
     SHIPPED --> RETURNED: 반품 회수
     DELIVERED --> RETURNED: 반품 접수·완료
-    CANCELLED --> [*]
-    RETURNED --> [*]
+    CANCELLED --> REFUNDED: 유료 취소 환불 확정
+    RETURNED --> REFUNDED: 반품 환불 확정
+    REFUNDED --> [*]
 ```
 
 | 전이 | 트리거 | 부가 조건 |
@@ -56,13 +57,14 @@ stateDiagram-v2
 | PREPARING→SHIPPED | 송장 등록 | `shipments.tracking_no` 필수 |
 | SHIPPED→DELIVERED | 배송완료(수동/스케줄) | `delivered_at` 기록 |
 | DELIVERED/SHIPPED→RETURNED | 반품 | 환불 처리는 payments 연동 |
+| CANCELLED/RETURNED→REFUNDED | 환불 | 관리자 수동환불(payment REFUNDED) 선행 |
 
 ## 3. 비정상 전이·중복 방지 제약조건
 
 | ID | 제약 | 구현 |
 |----|------|------|
 | SM-C1 | 정의되지 않은 전이는 `InvalidTransitionError`로 거부 | `lib/state-machine.ts` 테이블 기반 |
-| SM-C2 | 종결 상태(`CONVERTED/EXPIRED/REJECTED/CANCELLED`, 주문 `CANCELLED/RETURNED`)에서 전이 불가 | 전이 맵 빈 배열 |
+| SM-C2 | 종결 상태(`CONVERTED/EXPIRED/REJECTED/CANCELLED`, 주문 `REFUNDED`)에서 전이 불가 | 전이 맵 빈 배열 |
 | SM-C3 | 역행 불가 — PAID→PAYMENT_PENDING, ISSUED→REQUESTED 등 | 전이 맵에 역방향 미정의 |
 | SM-C4 | 중복 주문 방지 — `orders.idempotency_key` unique (RULE-Q4) | DB 유니크 + 동일 키 재요청 시 기존 주문 반환 |
 | SM-C5 | 전이 이력 필수 — `order_status_histories`/`quote_status_histories`에 from/to/actor/reason | 전이 함수가 같은 트랜잭션에서 insert |

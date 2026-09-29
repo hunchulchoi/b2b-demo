@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/session";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 import ConfirmPaymentButton from "./confirm-button";
 import CancelPaymentButton from "./cancel-button";
+import RefundButton from "./refund-button";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -18,6 +19,7 @@ const LABEL: Record<string, string> = {
   DELIVERED: "배송완료",
   CANCELLED: "취소",
   RETURNED: "반품",
+  REFUNDED: "환불완료",
 };
 
 export default async function AdminOrdersPage() {
@@ -69,6 +71,7 @@ export default async function AdminOrdersPage() {
                   {(o.status === "PAID" || o.status === "PREPARING") && (
                     <CancelPaymentButton orderId={o.id} />
                   )}
+                  {o.status === "RETURNED" && <RefundButton orderId={o.id} />}
                 </td>
               </tr>
             ))}

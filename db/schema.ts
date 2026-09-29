@@ -65,6 +65,7 @@ export const orderStatus = pgEnum("order_status", [
   "DELIVERED", // 배송 완료
   "CANCELLED", // 취소
   "RETURNED", // 반품 완료
+  "REFUNDED", // 환불 완료
 ]);
 
 export const paymentMethod = pgEnum("payment_method", [
@@ -80,6 +81,7 @@ export const paymentStatus = pgEnum("payment_status", [
   "PARTIAL_CANCELLED",
   "CANCELLED",
   "FAILED",
+  "REFUNDED",
 ]);
 
 export const shipmentStatus = pgEnum("shipment_status", [

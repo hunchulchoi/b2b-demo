@@ -17,6 +17,7 @@ const LABEL: Record<string, string> = {
   DELIVERED: "배송완료",
   CANCELLED: "취소",
   RETURNED: "반품",
+  REFUNDED: "환불완료",
 };
 
 export default async function OrdersPage() {
