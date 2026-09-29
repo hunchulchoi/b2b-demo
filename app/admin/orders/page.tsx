@@ -5,6 +5,7 @@ import { orders, accounts } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 import ConfirmPaymentButton from "./confirm-button";
+import CancelPaymentButton from "./cancel-button";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -61,9 +62,12 @@ export default async function AdminOrdersPage() {
                 <td className="num">
                   {o.paymentDueAt ? o.paymentDueAt.toISOString().slice(0, 16).replace("T", " ") : "-"}
                 </td>
-                <td>
+                <td className="btn-row">
                   {o.status === "PAYMENT_PENDING" && o.paymentMethod === "BANK_TRANSFER" && (
                     <ConfirmPaymentButton orderId={o.id} />
+                  )}
+                  {(o.status === "PAID" || o.status === "PREPARING") && (
+                    <CancelPaymentButton orderId={o.id} />
                   )}
                 </td>
               </tr>
