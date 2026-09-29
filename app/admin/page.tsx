@@ -30,6 +30,9 @@ export default async function AdminHome() {
         <li>
           <Link href="/admin/inquiries">1:1 문의 관리</Link>
         </li>
+        <li>
+          <Link href="/admin/bulk">대량 업로드/다운로드</Link>
+        </li>
       </ul>
     </main>
   );
