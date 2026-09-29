@@ -3,7 +3,8 @@ import { createDb } from "@/db";
 import { currentViewer } from "@/lib/viewer";
 import { canOrder } from "@/lib/access";
 import { parseOrderCsv, validateOrderRows } from "@/lib/csv";
-import { addToCart } from "@/lib/services/cart";
+import { addToCartMany, CartError } from "@/lib/services/cart";
+import { QtyError } from "@/lib/validation";
 
 // CSV 대량 발주 업로드 — RULE-M4: 오류 행이 있으면 전체 거부, 행번호+사유 리포트 반환
 export async function POST(req: NextRequest) {
@@ -32,6 +33,12 @@ export async function POST(req: NextRequest) {
   if (errors.length > 0)
     return NextResponse.json({ error: `${errors.length}개 행 오류 — 전체 거부`, errors }, { status: 400 });
 
-  for (const it of items) await addToCart(db, viewer.memberId, it.productId, it.qty);
+  // RULE-M4: 단일 트랜잭션 적용 — 중간 실패 시 전부 롤백
+  try {
+    await addToCartMany(db, viewer.memberId, items.map((i) => ({ productId: i.productId, qty: i.qty })));
+  } catch (e) {
+    const msg = e instanceof QtyError || e instanceof CartError ? e.message : "적용 실패";
+    return NextResponse.json({ error: `${msg} — 전체 거부` }, { status: 400 });
+  }
   return NextResponse.json({ ok: true, added: items.length });
 }

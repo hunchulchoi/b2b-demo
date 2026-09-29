@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { products, accounts, specialPrices } from "@/db/schema";
+import { products, accounts, specialPrices, priceChangeLogs } from "@/db/schema";
 import { enqueueOutbox } from "@/lib/outbox";
+import { invalidatePrice, invalidateProductPrices } from "@/lib/pricing";
 
 export class BulkError extends Error {
   constructor(message: string) {
@@ -81,6 +82,16 @@ export async function bulkUpsertProducts(
         where: eq(products.sku, r.sku),
       });
       if (existing) {
+        if (existing.basePrice !== r.basePrice) {
+          await tx.insert(priceChangeLogs).values({
+            scope: "BASE",
+            productId: existing.id,
+            beforePrice: existing.basePrice,
+            afterPrice: r.basePrice,
+            changedBy: adminId,
+            reason: "대량 업로드",
+          });
+        }
         await tx
           .update(products)
           .set({
@@ -99,6 +110,7 @@ export async function bulkUpsertProducts(
           eventType: "UPSERT",
           payload: { sku: r.sku, name: r.name },
         });
+        invalidateProductPrices(existing.id); // RULE-P8: 단가 변경 후 캐시 무효화
       } else {
         const [p] = await tx
           .insert(products)
@@ -175,14 +187,27 @@ export async function bulkUpsertSpecialPrices(
       });
       continue;
     }
-    await db.insert(specialPrices).values({
-      accountId: acc.id,
-      productId: prod.id,
-      price: r.price,
-      validFrom: r.validFrom,
-      validUntil: r.validUntil,
-      createdBy: adminId,
+    await db.transaction(async (tx) => {
+      await tx.insert(specialPrices).values({
+        accountId: acc.id,
+        productId: prod.id,
+        price: r.price,
+        validFrom: r.validFrom,
+        validUntil: r.validUntil,
+        createdBy: adminId,
+      });
+      // RULE-P8: 특단가 등록 감사 이력
+      await tx.insert(priceChangeLogs).values({
+        scope: "SPECIAL",
+        productId: prod.id,
+        accountId: acc.id,
+        beforePrice: null,
+        afterPrice: r.price,
+        changedBy: adminId,
+        reason: "대량 업로드",
+      });
     });
+    invalidatePrice(acc.id, prod.id);
     result.inserted++;
   }
   return result;

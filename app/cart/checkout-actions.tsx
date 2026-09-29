@@ -7,6 +7,8 @@ export default function CheckoutActions() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // RULE-Q4: 세션당 고정 키 — 더블클릭/재시도 시 동일 주문 반환
+  const [idemKey] = useState(() => crypto.randomUUID());
 
   async function call(path: string, body: object, done: (d: { order?: { id: string }; quote?: { id: string } }) => string) {
     setBusy(true);
@@ -40,7 +42,11 @@ export default function CheckoutActions() {
         className="btn"
         disabled={busy}
         onClick={() =>
-          call("/api/orders", { paymentMethod: "BANK_TRANSFER" }, (d) => `/orders/${d.order!.id}`)
+          call(
+            "/api/orders",
+            { paymentMethod: "BANK_TRANSFER", idempotencyKey: idemKey },
+            (d) => `/orders/${d.order!.id}`,
+          )
         }
       >
         주문하기(무통장)

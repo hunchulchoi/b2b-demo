@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { members, accounts } from "@/db/schema";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 import DecisionButtons from "./decision-buttons";
 
@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function AdminMembersPage() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("members");
   if (!admin) redirect("/login");
 
   const db = createDb();

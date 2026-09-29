@@ -72,7 +72,8 @@ export default async function QuoteDetailPage({
       </table>
       <div className="order-summary">
         <span className="muted">
-          공급가 {fmt(q.supplyTotal)} + 부가세 {fmt(q.vatTotal)} + 배송비 {fmt(q.shippingFee ?? 0)}
+          공급가 {fmt(q.supplyTotal)} + 부가세 {fmt(q.vatTotal + q.shippingVat)} + 배송비{" "}
+          {fmt(q.shippingFee ?? 0)}
           {q.shippingFeeReason ? ` (${q.shippingFeeReason})` : ""}
         </span>
         <strong className="num">합계 {fmt(q.grandTotal)}원</strong>

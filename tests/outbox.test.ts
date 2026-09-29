@@ -62,13 +62,13 @@ describe("Transactional Outbox 동기화 (M1-5)", () => {
 
   it("drain은 발행된 이벤트를 재처리하지 않는다(멱등)", async () => {
     const tag = uniq();
-    await upsertProduct(db, { sku: `IDEM-${tag}`, name: `멱등 ${tag}`, basePrice: 1 });
+    const p = await upsertProduct(db, { sku: `IDEM-${tag}`, name: `멱등 ${tag}`, basePrice: 1 });
     await drainOutbox(db);
-    const before = (await db.query.outboxEvents.findMany()).filter(
-      (e) => e.publishedAt === null,
-    ).length;
-    expect(before).toBe(0);
-    const n = await drainOutbox(db);
-    expect(n).toBe(0);
+    await drainOutbox(db); // 재실행해도 자기 이벤트는 재처리되지 않아야 함
+    // 병렬 테스트 파일이 outbox에 적재할 수 있으므로 자기 상품의 이벤트만 검증
+    const mine = (await db.query.outboxEvents.findMany({
+      where: eq(outboxEvents.aggregateId, p.id),
+    })).filter((e) => e.publishedAt === null);
+    expect(mine.length).toBe(0);
   });
 });

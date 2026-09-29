@@ -3,7 +3,6 @@ import { createDb } from "@/db";
 import { currentViewer } from "@/lib/viewer";
 import { canOrder } from "@/lib/access";
 import { createOrderFromCart, OrderError } from "@/lib/services/orders";
-import { randomUUID } from "node:crypto";
 
 // 장바구니 → 주문 생성 (RULE-Q4 멱등키)
 export async function POST(req: NextRequest) {
@@ -13,10 +12,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "승인된 거래처만 주문할 수 있습니다" }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));
+  if (!body.idempotencyKey)
+    return NextResponse.json({ error: "idempotencyKey가 필요합니다" }, { status: 400 });
   try {
     const o = await createOrderFromCart(createDb(), viewer.memberId, viewer.accountId ?? null, {
       paymentMethod: body.paymentMethod ?? "BANK_TRANSFER",
-      idempotencyKey: body.idempotencyKey ?? randomUUID(),
+      idempotencyKey: body.idempotencyKey,
       recipientName: body.recipientName,
       recipientPhone: body.recipientPhone,
       shippingAddress: body.shippingAddress,

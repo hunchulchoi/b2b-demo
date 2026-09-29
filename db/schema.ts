@@ -281,6 +281,7 @@ export const quotes = pgTable(
     adminNote: text("admin_note"), // 관리자 메모/반려 사유
     validUntil: date("valid_until"), // RULE-Q1
     shippingFee: integer("shipping_fee"), // RULE-S4: 관리자 수동 입력
+    shippingVat: integer("shipping_vat").notNull().default(0), // RULE-V4: 배송비 별도 과세
     shippingFeeReason: text("shipping_fee_reason"),
     supplyTotal: integer("supply_total").notNull().default(0),
     vatTotal: integer("vat_total").notNull().default(0),
@@ -333,6 +334,7 @@ export const orders = pgTable(
     supplyTotal: integer("supply_total").notNull().default(0),
     vatTotal: integer("vat_total").notNull().default(0),
     shippingFee: integer("shipping_fee").notNull().default(0),
+    shippingVat: integer("shipping_vat").notNull().default(0), // RULE-V4: 배송비 별도 과세
     grandTotal: integer("grand_total").notNull().default(0),
     // RULE-Q3: 무통장 입금 기한 — 생성 후 48시간
     paymentDueAt: timestamp("payment_due_at", { withTimezone: true }),

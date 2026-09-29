@@ -61,7 +61,8 @@ describe("행 검증 — 전체 거부 방식 (RULE-M4, AC-16)", () => {
   it("AC-16: 2행 위반 시 오류 리포트에 행번호·사유", async () => {
     const rows = parseOrderCsv(`${skuOk},3\n${skuStrict},3\n${skuMult},12\n`);
     const r = await validateOrderRows(db, rows);
-    expect(r.items.length).toBe(1); // 1행만 유효
+    expect(r.items.length).toBe(1); // 1행만 유효 — 하지만 route는 errors>0이면 아무것도 담지 않음
+    expect(r.errors.length).toBeGreaterThan(0); // RULE-M4 전체거부 조건 충족
     expect(r.errors.length).toBe(2);
     expect(r.errors[0].rowNo).toBe(2);
     expect(r.errors[0].reason).toContain("최소주문수량");

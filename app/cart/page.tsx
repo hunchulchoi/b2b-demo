@@ -57,7 +57,7 @@ export default async function CartPage() {
           <div className="order-summary">
             <span className="muted">
               공급가 {fmt(detail.supplyTotal)} + 부가세 {fmt(detail.vatTotal)} + 배송비{" "}
-              {fmt(detail.shippingFee)}
+              {fmt(detail.shippingFee + detail.shippingVat)}(부가세 포함)
             </span>
             <strong className="num">합계 {fmt(detail.grandTotal)}원</strong>
             <CheckoutActions />

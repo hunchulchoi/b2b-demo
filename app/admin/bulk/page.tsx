@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { PageHeader } from "@/components/ui";
 import BulkUpload from "./bulk-upload";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminBulkPage() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("bulk");
   if (!admin) redirect("/login");
   return (
     <main className="wrap">

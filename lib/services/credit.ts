@@ -51,6 +51,8 @@ export async function accountCreditStatus(db: Db, accountId: string): Promise<Cr
       and(
         eq(orders.accountId, accountId),
         eq(orders.paymentMethod, "NET_TERMS"),
+        not(eq(orders.status, "CANCELLED")),
+        not(eq(orders.status, "REFUNDED")),
         not(eq(payments.status, "PAID")),
         not(eq(payments.status, "CANCELLED")),
         not(eq(payments.status, "REFUNDED")),
@@ -72,6 +74,8 @@ export async function assertCreditAvailable(
   accountId: string,
   orderTotal: number,
 ): Promise<{ termDays: number }> {
+  // 트랜잭션 안에서는 계정 행 락으로 동시 NET_TERMS 주문의 한도 초과를 막는다
+  await db.execute(sql`select id from accounts where id = ${accountId} for update`);
   const st = await accountCreditStatus(db, accountId);
   if (st.creditLimit == null)
     throw new CreditError("후불(월마감) 정책이 설정되지 않은 거래처입니다");

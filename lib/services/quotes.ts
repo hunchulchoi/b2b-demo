@@ -9,7 +9,7 @@ import {
   settings,
 } from "@/db/schema";
 import { getCartDetail } from "@/lib/services/cart";
-import { calcLineAmounts, calcShippingFee } from "@/lib/pricing";
+import { calcLineAmounts, calcShippingFee, calcShippingVat } from "@/lib/pricing";
 import { canTransitionQuote } from "@/lib/state-machine";
 import { nextDocNo } from "@/lib/docno";
 import { enqueueEmail } from "@/lib/services/notify";
@@ -52,7 +52,8 @@ export async function submitQuoteFromCart(
         requestNote: note ?? null,
         supplyTotal: detail.supplyTotal,
         vatTotal: detail.vatTotal,
-        grandTotal: detail.supplyTotal + detail.vatTotal + detail.shippingFee,
+        shippingVat: detail.shippingVat,
+        grandTotal: detail.grandTotal,
         shippingFee: detail.shippingFee,
       })
       .returning();
@@ -135,7 +136,7 @@ export async function issueQuote(
       ((await tx.query.settings.findFirst({ where: eq(settings.key, "quote.valid_days") }))
         ?.value as number | undefined) ??
       14;
-    const validUntil = new Date(Date.now() + validDays * 86400_000).toISOString().slice(0, 10);
+    const validUntil = new Date(Date.now() + 9 * 3600_000 + validDays * 86400_000).toISOString().slice(0, 10);
 
     const [updated] = await tx
       .update(quotes)
@@ -147,7 +148,8 @@ export async function issueQuote(
         validUntil,
         supplyTotal,
         vatTotal,
-        grandTotal: supplyTotal + vatTotal + shippingFee,
+        shippingVat: calcShippingVat(shippingFee),
+        grandTotal: supplyTotal + vatTotal + shippingFee + calcShippingVat(shippingFee),
         issuedBy: adminId,
         issuedAt: new Date(),
         updatedAt: new Date(),

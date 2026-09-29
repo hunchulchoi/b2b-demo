@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
@@ -33,13 +34,39 @@ export async function payByCard(
   if (!canTransitionOrder(o.status, "PAID"))
     throw new PaymentServiceError(`결제 불가 상태입니다 (${o.status})`);
 
-  const res = await pg.approveCard({
-    orderId: o.id,
-    orderNo: o.orderNo,
-    amount: o.grandTotal,
-    cardToken: opts.cardToken,
-  });
-  if (res.status !== "PAID") throw new PaymentServiceError("PG 승인 거절");
+  // 1) 선점 — payments 행에 처리중 마커(pg_tid='processing:*')를 조건부 기록.
+  //    동시 승인 요청은 한 건만 PG에 도달해 이중승인을 막는다.
+  const marker = `processing:${randomUUID()}`;
+  const [claimed] = await db
+    .update(payments)
+    .set({ pgTid: marker, method: "CARD", updatedAt: new Date() })
+    .where(
+      and(
+        eq(payments.orderId, orderId),
+        eq(payments.status, "PENDING"),
+        sql`${payments.pgTid} is null`,
+      ),
+    )
+    .returning();
+  if (!claimed) throw new PaymentServiceError("이미 결제 처리 중이거나 완료된 주문입니다");
+
+  // 2) PG 승인 호출 — 실패 시 선점 해제
+  let res: Awaited<ReturnType<PgAdapter["approveCard"]>>;
+  try {
+    res = await pg.approveCard({
+      orderId: o.id,
+      orderNo: o.orderNo,
+      amount: o.grandTotal,
+      cardToken: opts.cardToken,
+    });
+    if (res.status !== "PAID") throw new PaymentServiceError("PG 승인 거절");
+  } catch (e) {
+    await db
+      .update(payments)
+      .set({ pgTid: null, updatedAt: new Date() })
+      .where(and(eq(payments.id, claimed.id), eq(payments.pgTid, marker)));
+    throw e instanceof PaymentServiceError ? e : new PaymentServiceError("PG 승인 실패");
+  }
 
   return db.transaction(async (tx) => {
     const [updated] = await tx
@@ -71,12 +98,15 @@ export async function payByCard(
   });
 }
 
-/** 가상계좌 발급 — PAYMENT_PENDING 유지 + 입금기한·계좌 기록 */
+/** 가상계좌 발급 — PAYMENT_PENDING 유지 + 입금기한·계좌 기록. 중복 발급은 기존 tid 유지 */
 export async function issueVirtualAccount(db: Db, pg: PgAdapter, orderId: string) {
   const o = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
   if (!o) throw new PaymentServiceError("주문을 찾을 수 없습니다");
   if (o.status !== "PAYMENT_PENDING")
     throw new PaymentServiceError(`가상계좌 발급 불가 상태입니다 (${o.status})`);
+
+  const pay = await db.query.payments.findFirst({ where: eq(payments.orderId, orderId) });
+  if (pay?.pgTid) throw new PaymentServiceError("이미 발급된 가상계좌가 있습니다"); // 멱등
 
   const hoursRow = await db.query.settings.findFirst({
     where: eq(settings.key, "payment.bank_transfer_hours"),
@@ -90,7 +120,8 @@ export async function issueVirtualAccount(db: Db, pg: PgAdapter, orderId: string
   });
 
   await db.transaction(async (tx) => {
-    await tx
+    // tid 미발급 상태일 때만 기록 — 동시 발급 시 첫 건 유지
+    const [u] = await tx
       .update(payments)
       .set({
         method: "VIRTUAL_ACCOUNT",
@@ -98,7 +129,9 @@ export async function issueVirtualAccount(db: Db, pg: PgAdapter, orderId: string
         pgPayload: va.raw ?? {},
         updatedAt: new Date(),
       })
-      .where(eq(payments.orderId, orderId));
+      .where(and(eq(payments.orderId, orderId), sql`${payments.pgTid} is null`))
+      .returning();
+    if (!u) throw new PaymentServiceError("이미 발급된 가상계좌가 있습니다");
     await tx
       .update(orders)
       .set({ paymentDueAt: new Date(va.dueAt), updatedAt: new Date() })
@@ -178,35 +211,31 @@ export async function cancelPayment(
     throw new PaymentServiceError("취소 금액이 올바르지 않습니다");
   if (cancelAmount > pay.paidAmount)
     throw new PaymentServiceError("취소 금액이 결제액을 초과합니다");
-
-  // PG 취소 (무통장은 수동 환불 — 호출 생략)
-  const res =
-    pay.method === "BANK_TRANSFER"
-      ? { cancelTid: `manual_${Date.now()}`, cancelledAmount: cancelAmount, raw: { manual: true } }
-      : await pg.cancel({ tid: pay.pgTid!, amount: cancelAmount, reason: opts.reason });
-
   const isFull = cancelAmount === pay.paidAmount;
-  return db.transaction(async (tx) => {
-    await tx.insert(paymentCancels).values({
-      paymentId: pay.id,
-      amount: cancelAmount,
-      reason: opts.reason ?? null,
-      pgCancelTid: res.cancelTid,
-      cancelledBy: actorId,
-    });
-    await tx
+  // PG 호출 전 상태 전이 가능성 검증 — PG 성공 후 실패 여지 최소화
+  if (isFull && !canTransitionOrder(o.status, "CANCELLED"))
+    throw new PaymentServiceError(`주문 취소 불가 상태입니다 (${o.status})`);
+
+  // 1) DB 먼저 반영(예약+상태전이) — PG 호출 전에 일관 상태 확정.
+  //    동시 부분취소는 paidAmount 조건부 차감으로 과다 환불 방지.
+  const [cancelRow] = await db.transaction(async (tx) => {
+    const [cr] = await tx
+      .insert(paymentCancels)
+      .values({ paymentId: pay.id, amount: cancelAmount, reason: opts.reason ?? null, cancelledBy: actorId })
+      .returning();
+    const [p] = await tx
       .update(payments)
       .set({
         status: isFull ? "CANCELLED" : "PARTIAL_CANCELLED",
-        paidAmount: pay.paidAmount - cancelAmount,
+        paidAmount: sql`${payments.paidAmount} - ${cancelAmount}`,
         cancelledAt: isFull ? new Date() : pay.cancelledAt,
         updatedAt: new Date(),
       })
-      .where(eq(payments.id, pay.id));
+      .where(and(eq(payments.id, pay.id), sql`${payments.paidAmount} >= ${cancelAmount}`))
+      .returning();
+    if (!p) throw new PaymentServiceError("동시 취소 충돌 — 잔액이 변경되었습니다");
 
     if (isFull) {
-      if (!canTransitionOrder(o.status, "CANCELLED"))
-        throw new PaymentServiceError(`주문 취소 불가 상태입니다 (${o.status})`);
       const [u] = await tx
         .update(orders)
         .set({ status: "CANCELLED", updatedAt: new Date() })
@@ -235,6 +264,48 @@ export async function cancelPayment(
         });
       }
     }
-    return { cancelled: cancelAmount, full: isFull };
+    return [cr];
   });
+
+  // 2) PG 취소 (무통장은 수동 환불 기록으로 완료). 실패 시 보상 트랜잭션으로 원복
+  let res: { cancelTid: string; cancelledAmount: number; raw?: Record<string, unknown> };
+  try {
+    res =
+      pay.method === "BANK_TRANSFER"
+        ? { cancelTid: `manual_${Date.now()}`, cancelledAmount: cancelAmount, raw: { manual: true } }
+        : await pg.cancel({ tid: pay.pgTid!, amount: cancelAmount, reason: opts.reason });
+  } catch (e) {
+    await db.transaction(async (tx) => {
+      await tx.delete(paymentCancels).where(eq(paymentCancels.id, cancelRow.id));
+      await tx
+        .update(payments)
+        .set({
+          status: pay.status, // 원래 상태로 복원
+          paidAmount: sql`${payments.paidAmount} + ${cancelAmount}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(payments.id, pay.id));
+      if (isFull) {
+        await tx
+          .update(orders)
+          .set({ status: o.status, updatedAt: new Date() })
+          .where(eq(orders.id, orderId));
+        await tx.insert(orderStatusHistories).values({
+          orderId,
+          fromStatus: "CANCELLED",
+          toStatus: o.status,
+          actorId,
+          reason: `PG 취소 실패 — 상태 복원`,
+        });
+      }
+    });
+    throw e instanceof PaymentServiceError ? e : new PaymentServiceError("PG 취소 실패");
+  }
+
+  // 3) PG 취소 TID 기록 — 감사 추적 완결
+  await db
+    .update(paymentCancels)
+    .set({ pgCancelTid: res.cancelTid })
+    .where(eq(paymentCancels.id, cancelRow.id));
+  return { cancelled: cancelAmount, full: isFull };
 }

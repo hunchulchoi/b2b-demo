@@ -91,7 +91,8 @@ describe("관리자 견적 작성기 — ISSUED (M2-4)", () => {
     expect(issued.issuedBy).toBe(adminId);
     expect(issued.supplyTotal).toBe(19000);
     expect(issued.vatTotal).toBe(1900);
-    expect(issued.grandTotal).toBe(19000 + 1900 + 5000);
+    expect(issued.shippingVat).toBe(500);
+    expect(issued.grandTotal).toBe(19000 + 1900 + 5000 + 500); // RULE-V4 배송비 부가세
 
     const after = await db.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, q.id) });
     expect(after[0].unitPrice).toBe(9500); // 확정 단가 스냅샷

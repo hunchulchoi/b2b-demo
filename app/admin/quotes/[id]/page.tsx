@@ -2,7 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { quotes, quoteItems, accounts } from "@/db/schema";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import IssueForm from "./issue-form";
 
@@ -13,7 +13,7 @@ export default async function AdminQuoteEditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("quotes");
   if (!admin) redirect("/login");
   const { id } = await params;
 

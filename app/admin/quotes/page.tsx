@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { createDb } from "@/db";
 import { quotes, accounts } from "@/db/schema";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const LABEL: Record<string, string> = {
 };
 
 export default async function AdminQuotesPage() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("quotes");
   if (!admin) redirect("/login");
   const db = createDb();
   const rows = await db

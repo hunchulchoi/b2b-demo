@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
-import { members, products, quotes, orders, orderItems } from "@/db/schema";
+import { members, products, quotes, orders, orderItems, payments } from "@/db/schema";
 import { registerCompany, approveMember } from "@/lib/services/registration";
 import { addToCart } from "@/lib/services/cart";
 import { submitQuoteFromCart, issueQuote } from "@/lib/services/quotes";
@@ -11,6 +11,7 @@ import {
   OrderError,
 } from "@/lib/services/orders";
 import { hashPassword } from "@/lib/auth";
+import { setSpecialPrice } from "@/lib/pricing";
 import { sql } from "drizzle-orm";
 
 const db = createDb();
@@ -69,7 +70,11 @@ describe("견적 → 주문 전환 + 불변 스냅샷 (M2-5)", () => {
       shippingFee: 0,
     });
     const o = await createOrderFromQuote(db, q.id, memberId, { idempotencyKey: `ik-${uniq()}` });
-    expect(o.status).toBe("CREATED");
+    expect(o.status).toBe("PAYMENT_PENDING"); // 견적전환도 결제흐름 진입 (payments 행 + 기한)
+    expect(o.paymentMethod).toBe("BANK_TRANSFER");
+    expect(o.paymentDueAt).toBeTruthy();
+    const pay = await db.query.payments.findFirst({ where: eq(payments.orderId, o.id) });
+    expect(pay?.amount).toBe(o.grandTotal);
     expect(o.orderNo).toMatch(/^PO-\d{8}-\d{4}$/);
     expect(o.quoteId).toBe(q.id);
 
@@ -90,9 +95,22 @@ describe("견적 → 주문 전환 + 불변 스냅샷 (M2-5)", () => {
       .update(products)
       .set({ basePrice: 99999 })
       .where(eq(products.id, productA));
+    // 특단가 등록해도 스냅샷 불변 (RULE-P6)
+    await setSpecialPrice(db, accountId, productA, 1234,
+      new Date(Date.now() - 86400_000), new Date(Date.now() + 86400_000));
     const items = await db.query.orderItems.findMany({ where: eq(orderItems.orderId, o.id) });
     expect(items[0].unitPrice).toBe(10000); // 변경 전 가격 유지
     await db.update(products).set({ basePrice: 10000 }).where(eq(products.id, productA));
+  });
+
+  it("견적 전환 동일 멱등키 재시도 → 같은 주문 (RULE-Q4)", async () => {
+    const { q } = await newQuote();
+    await issueQuote(db, q.id, adminId, { lines: [], shippingFee: 0 });
+    const key = `ikq-${uniq()}`;
+    const o1 = await createOrderFromQuote(db, q.id, memberId, { idempotencyKey: key });
+    // 이미 CONVERTED라 두 번째는 같은 멱등키로 조회 → 같은 주문
+    const o2 = await createOrderFromQuote(db, q.id, memberId, { idempotencyKey: key });
+    expect(o2.id).toBe(o1.id);
   });
 
   it("AC-17: 유효기간 경과 견적은 전환 불가 → EXPIRED", async () => {
@@ -145,6 +163,30 @@ describe("장바구니 직접 주문 + 멱등키 (RULE-Q4, AC-19)", () => {
     expect(o.paymentDueAt).toBeTruthy();
     const dueMs = new Date(o.paymentDueAt!).getTime() - new Date(o.createdAt).getTime();
     expect(Math.round(dueMs / 3600_000)).toBe(48);
+  });
+
+  it("타 거래처 멱등키로는 주문 조회 불가 (RULE-Q5)", async () => {
+    const key = `idem-x-${uniq()}`;
+    await addToCart(db, memberId, productA, 1);
+    await createOrderFromCart(db, memberId, accountId, {
+      paymentMethod: "CARD",
+      idempotencyKey: key,
+    });
+    // 다른 거래처 회원이 같은 키로 조회 시도 → 정보 노출 없이 거부
+    const r2 = await registerCompany(db, {
+      companyName: `타사-${uniq()}`,
+      businessNumber: String(Math.floor(Math.random() * 9e9) + 1e9),
+      representative: "대표",
+      memberName: "담당",
+      email: `x-${uniq()}@test.com`,
+      password: "password123",
+    });
+    await expect(
+      createOrderFromCart(db, r2.memberId, r2.accountId, {
+        paymentMethod: "CARD",
+        idempotencyKey: key,
+      }),
+    ).rejects.toThrow(/멱등키/);
   });
 
   it("타 거래처 견적으로 주문 전환 불가 (AC-20 데이터 격리)", async () => {

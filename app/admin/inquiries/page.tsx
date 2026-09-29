@@ -2,14 +2,14 @@ import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { inquiries, accounts } from "@/db/schema";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 import AnswerForm from "./answer-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminInquiriesPage() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("inquiries");
   if (!admin) redirect("/login");
   const db = createDb();
   const rows = await db

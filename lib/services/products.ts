@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { products, priceChangeLogs } from "@/db/schema";
 import { enqueueOutbox } from "@/lib/outbox";
+import { invalidateProductPrices } from "@/lib/pricing";
 
 export interface ProductInput {
   id?: string;
@@ -47,6 +48,7 @@ export async function upsertProduct(db: Db, input: ProductInput) {
         .where(eq(products.id, existing.id));
       // RULE-P8: 기준가 변경 이력
       if (existing.basePrice !== input.basePrice) {
+        invalidateProductPrices(existing.id); // 구 기준가 캐시 무효화
         await tx.insert(priceChangeLogs).values({
           scope: "BASE",
           productId: existing.id,

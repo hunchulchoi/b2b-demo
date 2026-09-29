@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, lt } from "drizzle-orm";
+import { and, desc, eq, gt, lt, lte } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   products,
@@ -53,12 +53,14 @@ export async function resolvePrice(
   productId: string,
   at = new Date(),
 ): Promise<ResolvedPrice> {
+  // 특단가 행이 존재하는 거래처×상품은 유효기간(`at`)에 민감해 캐시하지 않는다 (RULE-P2)
+  // 특단가가 전혀 없는 조합의 BASE/GRADE만 캐시 — 특단가 등록 시 invalidatePrice로 무효화됨
+  if (!accountId) return resolvePriceDb(db, accountId, productId, at);
   const key = `${accountId}:${productId}`;
   const cached = cacheGet(key);
   if (cached) return cached;
-
   const resolved = await resolvePriceDb(db, accountId, productId, at);
-  cacheSet(key, resolved);
+  if (resolved.cacheable) cacheSet(key, resolved);
   return resolved;
 }
 
@@ -67,19 +69,30 @@ async function resolvePriceDb(
   accountId: string | null,
   productId: string,
   at: Date,
-): Promise<ResolvedPrice> {
+): Promise<ResolvedPrice & { cacheable: boolean }> {
+  let cacheable = true;
   if (accountId) {
     // 특단가: 유효기간 내 valid_from 최신 (RULE-P2/P3)
     const sp = await db.query.specialPrices.findFirst({
       where: and(
         eq(specialPrices.accountId, accountId),
         eq(specialPrices.productId, productId),
-        lt(specialPrices.validFrom, at),
+        lte(specialPrices.validFrom, at),
         gt(specialPrices.validUntil, at),
       ),
       orderBy: [desc(specialPrices.validFrom), desc(specialPrices.createdAt)],
     });
-    if (sp) return { price: sp.price, source: "SPECIAL" };
+    if (sp) return { price: sp.price, source: "SPECIAL", cacheable: false };
+
+    // 미래/만료 특단가가 있으면 경계 전환 때문에 캐시 불가
+    const anySp = await db.query.specialPrices.findFirst({
+      where: and(
+        eq(specialPrices.accountId, accountId),
+        eq(specialPrices.productId, productId),
+      ),
+      columns: { id: true },
+    });
+    cacheable = !anySp;
 
     // 등급단가: 거래처 등급 × 상품
     const acc = await db.query.accounts.findFirst({
@@ -90,7 +103,7 @@ async function resolvePriceDb(
       const gp = await db.query.gradePrices.findFirst({
         where: and(eq(gradePrices.gradeId, acc.gradeId), eq(gradePrices.productId, productId)),
       });
-      if (gp) return { price: gp.price, source: "GRADE" };
+      if (gp) return { price: gp.price, source: "GRADE", cacheable };
     }
   }
   const p = await db.query.products.findFirst({
@@ -98,13 +111,18 @@ async function resolvePriceDb(
     columns: { basePrice: true },
   });
   if (!p) throw new PriceError("상품을 찾을 수 없습니다");
-  return { price: p.basePrice, source: "BASE" };
+  return { price: p.basePrice, source: "BASE", cacheable };
 }
 
 // ── 부가세·금액 (RULE-V) ─────────────────────────────────────────────────────
 
 export function calcVat(supplyAmount: number, taxType: "TAXABLE" | "EXEMPT"): number {
   return taxType === "TAXABLE" ? Math.round(supplyAmount * 0.1) : 0;
+}
+
+/** RULE-V4: 배송비는 공급가 기준 별도 과세 10% — 합계에 shippingFee + 이 값을 함께 더한다 */
+export function calcShippingVat(shippingFee: number): number {
+  return Math.round(shippingFee * 0.1);
 }
 
 export interface LineInput {

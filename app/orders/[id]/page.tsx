@@ -97,7 +97,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       </table>
       <div className="order-summary">
         <span className="muted">
-          공급가 {fmt(o.supplyTotal)} + 부가세 {fmt(o.vatTotal)} + 배송비 {fmt(o.shippingFee)}
+          공급가 {fmt(o.supplyTotal)} + 부가세 {fmt(o.vatTotal + o.shippingVat)} + 배송비{" "}
+          {fmt(o.shippingFee)}
         </span>
         <strong className="num">합계 {fmt(o.grandTotal)}원</strong>
       </div>

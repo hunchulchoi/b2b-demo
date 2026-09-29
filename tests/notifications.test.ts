@@ -92,7 +92,7 @@ describe("상태 변경 이메일 파이프라인 (M3-4)", () => {
     const myUnsent = await db.execute(
       sql`select count(*)::int as c from email_outbox where sent_at is null and to_email = ${memberEmail}`,
     );
-    expect((myUnsent as { c: number }[])[0].c).toBe(0);
+    expect((myUnsent as unknown as { c: number }[])[0].c).toBe(0);
   });
 });
 import { quoteItems as quotesCol } from "@/db/schema";

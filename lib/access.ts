@@ -26,7 +26,7 @@ interface ProductLike {
   [k: string]: unknown;
 }
 
-export function maskProduct<T extends ProductLike>(p: T): T & { basePrice: null } {
+export function maskProduct<T extends ProductLike>(p: T): Omit<T, "basePrice"> & { basePrice: null } {
   return { ...p, basePrice: null };
 }
 

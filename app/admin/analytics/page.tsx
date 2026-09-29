@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createDb } from "@/db";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { salesSummary, accountSales } from "@/lib/services/analytics";
 import { PageHeader } from "@/components/ui";
 
@@ -12,7 +12,7 @@ export default async function AdminAnalyticsPage({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("analytics");
   if (!admin) redirect("/login");
   const { days } = await searchParams;
   const daysN = Math.min(Math.max(Number(days) || 30, 1), 365);

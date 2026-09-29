@@ -97,7 +97,7 @@ describe("장바구니 (M2-1)", () => {
     expect(a?.supplyAmount).toBe(10000);
     expect(detail.supplyTotal).toBe(10000 + 2000 * 5);
     expect(detail.vatTotal).toBe(1000 + 1000);
-    expect(detail.grandTotal).toBe(detail.supplyTotal + detail.vatTotal + detail.shippingFee);
+    expect(detail.grandTotal).toBe(detail.supplyTotal + detail.vatTotal + detail.shippingFee + detail.shippingVat); // RULE-V4
   });
 
   it("항목 삭제", async () => {
