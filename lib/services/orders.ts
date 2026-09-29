@@ -18,6 +18,7 @@ import { getCartDetail } from "@/lib/services/cart";
 import { canTransitionOrder, canTransitionQuote } from "@/lib/state-machine";
 import { nextDocNo } from "@/lib/docno";
 import { enqueueEmail } from "@/lib/services/notify";
+import { assertCreditAvailable, CreditError } from "@/lib/services/credit";
 
 export class OrderError extends Error {
   constructor(message: string) {
@@ -106,6 +107,17 @@ export async function createOrderFromCart(
   const method = opts.paymentMethod ?? "BANK_TRANSFER";
   const pending = method === "BANK_TRANSFER" || method === "VIRTUAL_ACCOUNT";
 
+  // M3-6: 후불 — 여신 한도 확인 + 결제기한 = termDays
+  let termDays: number | null = null;
+  if (method === "NET_TERMS") {
+    try {
+      termDays = (await assertCreditAvailable(db, accountId, detail.grandTotal)).termDays;
+    } catch (e) {
+      if (e instanceof CreditError) throw new OrderError(e.message);
+      throw e;
+    }
+  }
+
   return db.transaction(async (tx) => {
     const dueHours = await bankTransferHours(tx);
     const orderNo = await nextDocNo(tx, "order");
@@ -122,7 +134,11 @@ export async function createOrderFromCart(
         vatTotal: detail.vatTotal,
         shippingFee: detail.shippingFee,
         grandTotal: detail.grandTotal,
-        paymentDueAt: pending ? new Date(Date.now() + dueHours * 3600_000) : null,
+        paymentDueAt: pending
+          ? new Date(Date.now() + dueHours * 3600_000)
+          : termDays != null
+            ? new Date(Date.now() + termDays * 86400_000)
+            : null,
         recipientName: opts.recipientName ?? null,
         recipientPhone: opts.recipientPhone ?? null,
         shippingAddress: opts.shippingAddress ?? null,
