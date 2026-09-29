@@ -5,6 +5,7 @@ import { canOrder } from "@/lib/access";
 import { getCartDetail } from "@/lib/services/cart";
 import { PageHeader, EmptyState } from "@/components/ui";
 import CartActions from "./cart-actions";
+import CheckoutActions from "./checkout-actions";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -59,6 +60,7 @@ export default async function CartPage() {
               {fmt(detail.shippingFee)}
             </span>
             <strong className="num">합계 {fmt(detail.grandTotal)}원</strong>
+            <CheckoutActions />
           </div>
         </>
       )}
