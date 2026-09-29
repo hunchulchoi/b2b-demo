@@ -8,6 +8,13 @@
       "when": 1790673061560,
       "tag": "0000_tough_thena",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790673912242,
+      "tag": "0001_product-search-index",
+      "breakpoints": true
     }
   ]
 }

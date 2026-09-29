@@ -1,25 +1,50 @@
-import { asc } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { createDb } from "@/db";
 import { products } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { canViewPrices } from "@/lib/access";
+import { searchProducts } from "@/lib/search";
 import { PageHeader, PriceText, EmptyState } from "@/components/ui";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q = "" } = await searchParams;
   const db = createDb();
   const viewer = await currentViewer();
   const showPrice = canViewPrices(viewer);
-  const rows = await db.query.products.findMany({
-    where: (p, { eq }) => eq(p.status, "ACTIVE"),
-    orderBy: [asc(products.sku)],
-  });
+
+  let rows;
+  if (q.trim()) {
+    const hits = await searchProducts(db, { query: q });
+    const found = hits.length
+      ? await db.query.products.findMany({
+          where: inArray(products.id, hits.map((h) => h.productId)),
+        })
+      : [];
+    const byId = new Map(found.map((p) => [p.id, p]));
+    rows = hits
+      .map((h) => byId.get(h.productId))
+      .filter((p): p is NonNullable<typeof p> => !!p && p.status === "ACTIVE");
+  } else {
+    rows = await db.query.products.findMany({
+      where: (p, { eq }) => eq(p.status, "ACTIVE"),
+      orderBy: [asc(products.sku)],
+    });
+  }
 
   return (
     <main className="wrap wide">
       <PageHeader title="상품 목록" sub={showPrice ? undefined : "단가는 승인된 거래처에만 공개됩니다"} />
+      <form method="get" className="search-bar">
+        <input name="q" defaultValue={q} placeholder="품명·SKU·카테고리 검색" />
+        <button className="btn sm">검색</button>
+      </form>
       {rows.length === 0 ? (
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
