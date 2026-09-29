@@ -5,6 +5,7 @@ import { orders, orderItems } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
 import { PageHeader, StatusBadge } from "@/components/ui";
+import ReorderButton from "./reorder-button";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -36,7 +37,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <PageHeader
         title={`주문 ${o.orderNo}`}
         sub={o.quoteId ? "견적 전환 주문" : undefined}
-        actions={<StatusBadge status={o.status} label={LABEL[o.status]} />}
+        actions={
+          <>
+            <StatusBadge status={o.status} label={LABEL[o.status]} /> <ReorderButton orderId={o.id} />
+          </>
+        }
       />
       {o.status === "PAYMENT_PENDING" && (
         <p className="muted">
