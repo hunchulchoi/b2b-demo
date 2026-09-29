@@ -150,3 +150,9 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 
 .search-bar { display: flex; gap: 8px; margin-bottom: 16px; max-width: 480px; }
 .search-bar input { flex: 1; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; font-size: 14px; }
+
+/* ── 퀵오더 패드 ── */
+.table.compact th, .table.compact td { padding: 6px 10px; }
+.table input[type="number"] { width: 90px; border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 8px; font-family: var(--num); font-size: 13px; text-align: right; }
+.table tr.row-error td { background: var(--danger-soft); }
+.order-summary { display: flex; align-items: center; justify-content: flex-end; gap: 24px; margin-top: 16px; font-size: 14px; }
