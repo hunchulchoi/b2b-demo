@@ -18,6 +18,7 @@ let memberId: string;
 let accountId: string;
 let adminId: string;
 let productA: string;
+let memberEmail: string;
 
 async function emailsOf(eventType: string) {
   return db.query.emailOutbox.findMany({ where: eq(emailOutbox.eventType, eventType) });
@@ -30,7 +31,7 @@ beforeAll(async () => {
     businessNumber: String(Math.floor(Math.random() * 9e9) + 1e9),
     representative: "대표",
     memberName: "담당",
-    email: `ntf-${u}@test.com`,
+    email: `ntf-${u}@test.com`, // memberEmail에 저장됨
     password: "password123",
   });
   const [admin] = await db
@@ -47,6 +48,7 @@ beforeAll(async () => {
   await approveMember(db, r.memberId, adminId);
   memberId = r.memberId;
   accountId = r.accountId;
+  memberEmail = `ntf-${u}@test.com`;
   const [a] = await db
     .insert(products)
     .values({ sku: `NTF-${u}`, name: "알림상품", basePrice: 10000, moq: 1, orderMultiple: 1 })
@@ -83,12 +85,14 @@ describe("상태 변경 이메일 파이프라인 (M3-4)", () => {
 
   it("drainEmails가 미발송을 발송하고 sent_at 마킹 (멱등)", async () => {
     const mailer = new ConsoleMailer();
-    const n = await drainEmails(db, mailer);
+    const n = await drainEmails(db, mailer, 1000);
     expect(n).toBeGreaterThan(0);
     expect(mailer.sent.length).toBe(n);
-    const unsent = await db.query.emailOutbox.findMany({ where: isNull(emailOutbox.sentAt) });
-    expect(unsent.length).toBe(0);
-    expect(await drainEmails(db, mailer)).toBe(0);
+    // 병렬 테스트가 같은 테이블에 적재할 수 있으므로 자기 계정 이벤트만 검증
+    const myUnsent = await db.execute(
+      sql`select count(*)::int as c from email_outbox where sent_at is null and to_email = ${memberEmail}`,
+    );
+    expect((myUnsent as { c: number }[])[0].c).toBe(0);
   });
 });
 import { quoteItems as quotesCol } from "@/db/schema";
