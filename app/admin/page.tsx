@@ -33,6 +33,9 @@ export default async function AdminHome() {
         <li>
           <Link href="/admin/bulk">대량 업로드/다운로드</Link>
         </li>
+        <li>
+          <Link href="/admin/analytics">매출·미수금 대시보드</Link>
+        </li>
       </ul>
     </main>
   );

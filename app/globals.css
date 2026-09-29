@@ -158,3 +158,6 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 .order-summary { display: flex; align-items: center; justify-content: flex-end; gap: 24px; margin-top: 16px; font-size: 14px; }
 
 .form textarea { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: 14px; resize: vertical; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.stat-num { font-family: var(--mono); font-size: 22px; font-weight: 700; margin-top: 4px; }
