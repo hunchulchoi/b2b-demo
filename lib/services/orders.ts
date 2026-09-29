@@ -1,0 +1,251 @@
+import { and, eq, gte, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import {
+  orders,
+  orderItems,
+  orderStatusHistories,
+  quotes,
+  quoteItems,
+  quoteStatusHistories,
+  cartItems,
+  carts,
+  members,
+  products,
+  payments,
+  settings,
+} from "@/db/schema";
+import { getCartDetail } from "@/lib/services/cart";
+import { canTransitionOrder, canTransitionQuote } from "@/lib/state-machine";
+
+export class OrderError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OrderError";
+  }
+}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+function todayCompact(): string {
+  return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+/** RULE-Q2: PO-YYYYMMDD-#### 일련번호 */
+async function nextOrderNo(tx: Tx): Promise<string> {
+  const dayStart = new Date(new Date().toISOString().slice(0, 10));
+  const [{ count }] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(orders)
+    .where(gte(orders.createdAt, dayStart));
+  return `PO-${todayCompact()}-${String(count + 1).padStart(4, "0")}`;
+}
+
+/** 멱등 조회 — RULE-Q4: 동일 키 재요청은 기존 주문 반환 */
+async function findByIdempotency(db: Db, key?: string | null) {
+  if (!key) return null;
+  return db.query.orders.findFirst({ where: eq(orders.idempotencyKey, key) });
+}
+
+async function bankTransferHours(tx: Tx): Promise<number> {
+  const row = await tx.query.settings.findFirst({
+    where: eq(settings.key, "payment.bank_transfer_hours"),
+  });
+  return typeof row?.value === "number" ? row.value : 48;
+}
+
+interface ItemSnapshot {
+  productId: string;
+  sku: string;
+  productName: string;
+  unit: string;
+  qty: number;
+  unitPrice: number;
+  taxType: "TAXABLE" | "EXEMPT";
+  supplyAmount: number;
+  vatAmount: number;
+}
+
+async function insertOrderItems(tx: Tx, orderId: string, items: ItemSnapshot[]) {
+  for (const it of items) {
+    const p = await tx.query.products.findFirst({ where: eq(products.id, it.productId) });
+    if (!p) throw new OrderError("상품을 찾을 수 없습니다");
+    await tx.insert(orderItems).values({
+      orderId,
+      productId: it.productId,
+      sku: it.sku,
+      productName: it.productName,
+      unit: it.unit,
+      qty: it.qty,
+      unitPrice: it.unitPrice,
+      taxType: it.taxType,
+      supplyAmount: it.supplyAmount,
+      vatAmount: it.vatAmount,
+      moq: p.moq,
+      orderMultiple: p.orderMultiple,
+      stockCheckFlag: it.qty > p.stockQty, // RULE-M5
+    });
+  }
+}
+
+export interface CreateOrderOptions {
+  paymentMethod?: "BANK_TRANSFER" | "CARD" | "VIRTUAL_ACCOUNT" | "NET_TERMS";
+  idempotencyKey?: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  shippingAddress?: string;
+  deliveryMemo?: string;
+}
+
+/** 장바구니 → 주문 (불변 스냅샷 생성) */
+export async function createOrderFromCart(
+  db: Db,
+  memberId: string,
+  accountId: string | null,
+  opts: CreateOrderOptions = {},
+) {
+  if (!accountId) throw new OrderError("거래처 계정이 필요합니다");
+  const existing = await findByIdempotency(db, opts.idempotencyKey);
+  if (existing) return existing;
+
+  const detail = await getCartDetail(db, memberId, accountId);
+  if (detail.items.length === 0) throw new OrderError("장바구니가 비어 있습니다");
+
+  const method = opts.paymentMethod ?? "BANK_TRANSFER";
+  const pending = method === "BANK_TRANSFER" || method === "VIRTUAL_ACCOUNT";
+
+  return db.transaction(async (tx) => {
+    const dueHours = await bankTransferHours(tx);
+    const orderNo = await nextOrderNo(tx);
+    const [o] = await tx
+      .insert(orders)
+      .values({
+        orderNo,
+        accountId,
+        memberId,
+        status: pending ? "PAYMENT_PENDING" : "CREATED",
+        paymentMethod: method,
+        idempotencyKey: opts.idempotencyKey ?? null,
+        supplyTotal: detail.supplyTotal,
+        vatTotal: detail.vatTotal,
+        shippingFee: detail.shippingFee,
+        grandTotal: detail.grandTotal,
+        paymentDueAt: pending ? new Date(Date.now() + dueHours * 3600_000) : null,
+        recipientName: opts.recipientName ?? null,
+        recipientPhone: opts.recipientPhone ?? null,
+        shippingAddress: opts.shippingAddress ?? null,
+        deliveryMemo: opts.deliveryMemo ?? null,
+      })
+      .returning();
+
+    await insertOrderItems(
+      tx,
+      o.id,
+      detail.items.map((it) => ({ ...it, productName: it.name })),
+    );
+    await tx.insert(orderStatusHistories).values({
+      orderId: o.id,
+      fromStatus: null,
+      toStatus: o.status,
+      actorId: memberId,
+    });
+    await tx.insert(payments).values({
+      orderId: o.id,
+      method,
+      status: "PENDING",
+      amount: o.grandTotal,
+    });
+
+    const cart = await tx.query.carts.findFirst({ where: eq(carts.memberId, memberId) });
+    if (cart) await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+    return o;
+  });
+}
+
+/** 확정 견적 → 주문 전환 (SM-C6: 견적당 1회, 조건부 UPDATE) */
+export async function createOrderFromQuote(
+  db: Db,
+  quoteId: string,
+  memberId: string,
+  opts: { idempotencyKey?: string } = {},
+) {
+  const existing = await findByIdempotency(db, opts.idempotencyKey);
+  if (existing) return existing;
+
+  const mem = await db.query.members.findFirst({ where: eq(members.id, memberId) });
+  if (!mem?.accountId) throw new OrderError("거래처 계정이 필요합니다");
+
+  const q0 = await db.query.quotes.findFirst({ where: eq(quotes.id, quoteId) });
+  if (!q0) throw new OrderError("견적을 찾을 수 없습니다");
+  if (q0.accountId !== mem.accountId) throw new OrderError("권한이 없습니다"); // RULE-Q5
+
+  // AC-17: 유효기간 경과 — 만료 전이를 별도 커밋으로 남긴다
+  if (q0.status === "ISSUED" && q0.validUntil) {
+    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    if (q0.validUntil < today) {
+      await db.transaction(async (tx) => {
+        await tx.update(quotes).set({ status: "EXPIRED", updatedAt: new Date() }).where(eq(quotes.id, quoteId));
+        await tx.insert(quoteStatusHistories).values({
+          quoteId,
+          fromStatus: "ISSUED",
+          toStatus: "EXPIRED",
+          reason: "유효기간 경과 — 전환 시도 시점 만료",
+        });
+      });
+      throw new OrderError("견적 유효기간이 만료되었습니다");
+    }
+  }
+
+  return db.transaction(async (tx) => {
+    const q = await tx.query.quotes.findFirst({ where: eq(quotes.id, quoteId) });
+    if (!q) throw new OrderError("견적을 찾을 수 없습니다");
+    if (q.status !== "ISSUED") throw new OrderError(`전환 불가 상태입니다 (${q.status})`);
+
+    const items = await tx.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, quoteId) });
+    if (items.length === 0) throw new OrderError("견적 라인이 없습니다");
+
+    const orderNo = await nextOrderNo(tx);
+    const [o] = await tx
+      .insert(orders)
+      .values({
+        orderNo,
+        accountId: q.accountId,
+        memberId,
+        quoteId,
+        status: "CREATED",
+        idempotencyKey: opts.idempotencyKey ?? null,
+        supplyTotal: q.supplyTotal,
+        vatTotal: q.vatTotal,
+        shippingFee: q.shippingFee ?? 0,
+        grandTotal: q.grandTotal,
+      })
+      .returning();
+
+    await insertOrderItems(tx, o.id, items);
+
+    // SM-C6: ISSUED→CONVERTED 조건부 갱신 — 이미 전환됐으면 0행
+    const [conv] = await tx
+      .update(quotes)
+      .set({ status: "CONVERTED", updatedAt: new Date() })
+      .where(and(eq(quotes.id, quoteId), eq(quotes.status, "ISSUED")))
+      .returning();
+    if (!conv) throw new OrderError("이미 전환된 견적입니다");
+
+    await tx.insert(quoteStatusHistories).values({
+      quoteId,
+      fromStatus: "ISSUED",
+      toStatus: "CONVERTED",
+      actorId: memberId,
+      reason: `주문 ${o.orderNo} 전환`,
+    });
+    await tx.insert(orderStatusHistories).values({
+      orderId: o.id,
+      fromStatus: null,
+      toStatus: "CREATED",
+      actorId: memberId,
+      reason: `견적 ${q.quoteNo} 전환`,
+    });
+    return o;
+  });
+}
+
+export { canTransitionOrder, canTransitionQuote };
