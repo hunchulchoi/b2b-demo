@@ -18,6 +18,12 @@ export default async function AdminHome() {
         <li>
           <Link href="/admin/members">가입 승인 관리</Link>
         </li>
+        <li>
+          <Link href="/admin/quotes">견적 요청 관리</Link>
+        </li>
+        <li>
+          <Link href="/admin/orders">주문 관리</Link>
+        </li>
       </ul>
     </main>
   );
