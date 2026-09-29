@@ -1,0 +1,24 @@
+import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/session";
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminHome() {
+  const admin = await requireAdmin();
+  if (!admin) redirect("/login");
+  return (
+    <main className="wrap wide">
+      <div className="topbar">
+        <span className="logo">ADMIN</span>
+        <span className="badge">{admin.name}</span>
+      </div>
+      <h1>관리자</h1>
+      <ul>
+        <li>
+          <Link href="/admin/members">가입 승인 관리</Link>
+        </li>
+      </ul>
+    </main>
+  );
+}

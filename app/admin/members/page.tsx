@@ -1,0 +1,81 @@
+import { redirect } from "next/navigation";
+import { desc, eq } from "drizzle-orm";
+import { createDb } from "@/db";
+import { members, accounts } from "@/db/schema";
+import { requireAdmin } from "@/lib/session";
+import DecisionButtons from "./decision-buttons";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL: Record<string, string> = {
+  PENDING: "승인대기",
+  APPROVED: "승인",
+  REJECTED: "반려",
+  SUSPENDED: "정지",
+};
+
+export default async function AdminMembersPage() {
+  const admin = await requireAdmin();
+  if (!admin) redirect("/login");
+
+  const db = createDb();
+  const rows = await db
+    .select({
+      id: members.id,
+      accountId: members.accountId,
+      email: members.email,
+      name: members.name,
+      status: members.status,
+      createdAt: members.createdAt,
+      company: accounts.name,
+      businessNumber: accounts.businessNumber,
+      license: accounts.businessLicenseUrl,
+    })
+    .from(members)
+    .leftJoin(accounts, eq(members.accountId, accounts.id))
+    .orderBy(desc(members.createdAt));
+
+  return (
+    <main className="wrap wide">
+      <div className="topbar">
+        <span className="logo">ADMIN</span>
+        <span className="badge">회원 관리</span>
+      </div>
+      <h1>가입 승인 관리</h1>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>기업명</th>
+            <th>사업자번호</th>
+            <th>담당자</th>
+            <th>이메일</th>
+            <th>첨부</th>
+            <th>상태</th>
+            <th>처리</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td>{r.company ?? "-"}</td>
+              <td className="num">{r.businessNumber ?? "-"}</td>
+              <td>{r.name}</td>
+              <td>{r.email}</td>
+              <td className="num">{r.license ? "📎" : "-"}</td>
+              <td>
+                <span className={`badge st-${r.status}`}>{STATUS_LABEL[r.status]}</span>
+              </td>
+              <td>
+                {r.status === "PENDING" && r.accountId ? (
+                  <DecisionButtons memberId={r.id} />
+                ) : (
+                  "-"
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}
