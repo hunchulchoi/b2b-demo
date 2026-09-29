@@ -3,6 +3,7 @@ import { createDb } from "@/db";
 import { products } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { canViewPrices } from "@/lib/access";
+import { resolvePrices } from "@/lib/pricing-batch";
 import { searchProducts } from "@/lib/search";
 import { PageHeader, PriceText, EmptyState } from "@/components/ui";
 import Link from "next/link";
@@ -38,6 +39,10 @@ export default async function ProductsPage({
     });
   }
 
+  const priceMap = showPrice
+    ? await resolvePrices(db, viewer.accountId ?? null, rows.map((p) => p.id))
+    : new Map<string, { price: number; source: string }>();
+
   return (
     <main className="wrap wide">
       <PageHeader title="상품 목록" sub={showPrice ? undefined : "단가는 승인된 거래처에만 공개됩니다"} />
@@ -66,7 +71,7 @@ export default async function ProductsPage({
                 <td>{p.name}</td>
                 <td>{p.unit}</td>
                 <td>
-                  <PriceText amount={p.basePrice} hidden={!showPrice} />
+                  <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />
                 </td>
                 <td className="num">{p.moq}</td>
                 <td className="num">{p.orderMultiple}</td>

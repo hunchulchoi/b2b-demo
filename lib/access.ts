@@ -3,6 +3,7 @@
 export interface Viewer {
   memberId: string | null;
   memberStatus: string | null;
+  accountId?: string | null;
   accountStatus?: string | null;
   role: string | null;
 }
@@ -29,13 +30,19 @@ export function maskProduct<T extends ProductLike>(p: T): T & { basePrice: null 
   return { ...p, basePrice: null };
 }
 
-/** 상품 응답 직렬화 — 권한 없으면 가격 null + priceHidden 플래그 */
-export function serializeProduct<T extends ProductLike>(p: T, v: Viewer) {
+/** 상품 응답 직렬화 — 권한 없으면 가격 null + priceHidden 플래그. resolvedPrice는 M1-6 엔진 결과 */
+export function serializeProduct<T extends ProductLike>(
+  p: T,
+  v: Viewer,
+  resolvedPrice?: number | null,
+) {
   const visible = canViewPrices(v);
+  const price = visible ? (resolvedPrice ?? p.basePrice) : null;
   return {
     ...p,
     basePrice: visible ? p.basePrice : null,
-    price: visible ? p.basePrice : null, // M1-6에서 resolvedPrice로 교체
+    price,
+    priceSource: visible ? (resolvedPrice != null ? "RESOLVED" : "BASE") : null,
     priceHidden: !visible,
   };
 }

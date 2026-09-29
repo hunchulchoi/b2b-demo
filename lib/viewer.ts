@@ -8,6 +8,7 @@ export async function currentViewer(): Promise<Viewer> {
   return {
     memberId: me.id,
     memberStatus: me.status,
+    accountId: me.accountId,
     accountStatus: me.accountStatus ?? null,
     role: me.role,
   };
