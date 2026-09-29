@@ -523,6 +523,13 @@ export const inquiries = pgTable(
   (t) => [index("inquiries_account_idx").on(t.accountId, t.status)],
 );
 
+// ── 문서 번호 채번 (일자별 시퀀스) ────────────────────────────────────────────
+// RULE-Q2: Q-/PO-YYYYMMDD-#### — 키 `${kind}:${yyyymmdd}` 원자 증가로 동시성 보장
+export const docSequences = pgTable("doc_sequences", {
+  key: varchar("key", { length: 64 }).primaryKey(),
+  value: integer("value").notNull().default(0),
+});
+
 // ── 설정 ─────────────────────────────────────────────────────────────────────
 
 export const settings = pgTable("settings", {

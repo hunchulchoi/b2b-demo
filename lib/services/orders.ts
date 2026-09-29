@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { getCartDetail } from "@/lib/services/cart";
 import { canTransitionOrder, canTransitionQuote } from "@/lib/state-machine";
+import { nextDocNo } from "@/lib/docno";
 
 export class OrderError extends Error {
   constructor(message: string) {
@@ -30,15 +31,6 @@ function todayCompact(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-/** RULE-Q2: PO-YYYYMMDD-#### 일련번호 */
-async function nextOrderNo(tx: Tx): Promise<string> {
-  const dayStart = new Date(new Date().toISOString().slice(0, 10));
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(orders)
-    .where(gte(orders.createdAt, dayStart));
-  return `PO-${todayCompact()}-${String(count + 1).padStart(4, "0")}`;
-}
 
 /** 멱등 조회 — RULE-Q4: 동일 키 재요청은 기존 주문 반환 */
 async function findByIdempotency(db: Db, key?: string | null) {
@@ -115,7 +107,7 @@ export async function createOrderFromCart(
 
   return db.transaction(async (tx) => {
     const dueHours = await bankTransferHours(tx);
-    const orderNo = await nextOrderNo(tx);
+    const orderNo = await nextDocNo(tx, "order");
     const [o] = await tx
       .insert(orders)
       .values({
@@ -203,7 +195,7 @@ export async function createOrderFromQuote(
     const items = await tx.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, quoteId) });
     if (items.length === 0) throw new OrderError("견적 라인이 없습니다");
 
-    const orderNo = await nextOrderNo(tx);
+    const orderNo = await nextDocNo(tx, "order");
     const [o] = await tx
       .insert(orders)
       .values({

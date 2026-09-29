@@ -15,6 +15,13 @@
       "when": 1790673912242,
       "tag": "0001_product-search-index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790675252489,
+      "tag": "0002_old_captain_britain",
+      "breakpoints": true
     }
   ]
 }

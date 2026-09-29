@@ -11,6 +11,7 @@ import {
 import { getCartDetail } from "@/lib/services/cart";
 import { calcLineAmounts, calcShippingFee } from "@/lib/pricing";
 import { canTransitionQuote } from "@/lib/state-machine";
+import { nextDocNo } from "@/lib/docno";
 
 export class QuoteError extends Error {
   constructor(message: string) {
@@ -26,15 +27,6 @@ function todayCompact(d = new Date()): string {
   return kst.toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-/** RULE-Q2: Q-YYYYMMDD-#### 일련번호 (일자별 리셋) */
-async function nextQuoteNo(tx: Tx): Promise<string> {
-  const dayStart = new Date(new Date().toISOString().slice(0, 10));
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(quotes)
-    .where(gte(quotes.createdAt, dayStart));
-  return `Q-${todayCompact()}-${String(count + 1).padStart(4, "0")}`;
-}
 
 /** 장바구니 → 견적 요청(RFQ). 라인은 요청 시점 해결 단가 스냅샷. 제출 후 카트 비움 */
 export async function submitQuoteFromCart(
@@ -48,7 +40,7 @@ export async function submitQuoteFromCart(
   if (detail.items.length === 0) throw new QuoteError("장바구니가 비어 있습니다");
 
   return db.transaction(async (tx) => {
-    const quoteNo = await nextQuoteNo(tx);
+    const quoteNo = await nextDocNo(tx, "quote");
     const [q] = await tx
       .insert(quotes)
       .values({
