@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createDb } from "@/db";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { exportSpecialPriceMatrix } from "@/lib/services/bulk";
 
 export async function GET() {
-  const admin = await requireAdmin();
+  const admin = await requireRole("bulk");
   if (!admin) return NextResponse.json({ error: "관리자 권한 필요" }, { status: 403 });
   const csv = await exportSpecialPriceMatrix(createDb());
   return new Response(csv, {

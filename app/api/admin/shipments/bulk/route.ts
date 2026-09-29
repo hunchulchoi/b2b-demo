@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDb } from "@/db";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { registerShipments, type ShipmentRow } from "@/lib/services/shipments";
 
 // 송장 일괄 등록 — {csv: "주문번호,택배사,송장번호\n..."} 또는 {rows:[...]}
 export async function POST(req: NextRequest) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("shipments");
   if (!admin) return NextResponse.json({ error: "관리자 권한 필요" }, { status: 403 });
   const body = await req.json();
 

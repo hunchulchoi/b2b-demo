@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDb } from "@/db";
-import { requireAdmin } from "@/lib/session";
+import { requireRole } from "@/lib/rbac";
 import { issueQuote, QuoteError } from "@/lib/services/quotes";
 
 // 관리자 견적 발행
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
+  const admin = await requireRole("quotes");
   if (!admin) return NextResponse.json({ error: "관리자 권한 필요" }, { status: 403 });
   const { id } = await ctx.params;
   const body = await req.json();
