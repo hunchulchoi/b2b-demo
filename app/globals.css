@@ -14,6 +14,10 @@
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --num: var(--mono);
 }
 
 * { box-sizing: border-box; }
