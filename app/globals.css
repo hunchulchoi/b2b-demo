@@ -34,7 +34,9 @@ body {
 .wrap { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; }
 
 .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
-.logo { font-family: var(--mono); font-weight: 700; font-size: 18px; }
+.logo { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 44px; }
+.logo img { display: block; width: 168px; height: 32px; }
+.logo:focus-visible { outline: 2px solid #2457e6; outline-offset: 3px; border-radius: 4px; }
 .badge {
   font-size: 12px;
   font-weight: 600;
@@ -138,8 +140,11 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 /* ── 반응형 ── */
 @media (max-width: 720px) {
   .wrap, .wrap.wide { padding: 24px 16px 64px; }
-  .gnb-inner { padding: 0 16px; gap: 12px; }
-  .gnb-nav { gap: 12px; }
+  .gnb-inner { padding: 6px 16px; gap: 8px 12px; height: auto; min-height: 56px; flex-wrap: wrap; }
+  .gnb-nav { gap: 12px; order: 3; flex-basis: 100%; min-width: 0; overflow-x: auto; }
+  .gnb-nav a { flex-shrink: 0; min-height: 44px; display: inline-flex; align-items: center; }
+  .gnb-right { margin-left: auto; flex-wrap: wrap; max-width: 100%; }
+  .gnb-right .muted { overflow-wrap: anywhere; }
   .page-header { flex-direction: column; }
   .table { display: block; overflow-x: auto; }
 }

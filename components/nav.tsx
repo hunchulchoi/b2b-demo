@@ -13,8 +13,8 @@ export default async function Nav() {
   return (
     <header className="gnb">
       <div className="gnb-inner">
-        <Link href="/" className="logo">
-          B2B-DEMO
+        <Link href="/" className="logo" aria-label="B2B-DEMO 홈">
+          <img src="/brand/logo.svg" alt="" width={168} height={32} />
         </Link>
         <nav className="gnb-nav">
           <Link href="/products">상품</Link>
