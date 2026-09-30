@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { createDb } from "../db";
-import { members, memberGrades, settings, categories, products } from "../db/schema";
+import { accounts, members, memberGrades, settings, categories, products } from "../db/schema";
 import { hashPassword } from "../lib/auth";
+import { DEMO_ACCOUNTS } from "../lib/demo-accounts";
 
 async function main() {
   const db = createDb();
@@ -15,17 +16,89 @@ async function main() {
   for (const g of grades)
     await db.insert(memberGrades).values(g).onConflictDoNothing({ target: memberGrades.code });
 
-  const adminEmail = process.env.ADMIN_EMAIL ?? "admin@b2b.demo";
-  const exists = await db.query.members.findFirst({ where: eq(members.email, adminEmail) });
-  if (!exists) {
-    await db.insert(members).values({
-      email: adminEmail,
-      passwordHash: hashPassword(process.env.ADMIN_PASSWORD ?? "admin1234!"),
-      name: "최고관리자",
-      role: "SUPER_ADMIN",
-      status: "APPROVED",
+  const vipGrade = await db.query.memberGrades.findFirst({ where: eq(memberGrades.code, "VIP") });
+  const basicGrade = await db.query.memberGrades.findFirst({ where: eq(memberGrades.code, "BASIC") });
+  const gradeMap = { VIP: vipGrade?.id, BASIC: basicGrade?.id };
+
+  // 1. 데모 계정 프리셋 시드 (DEMO_ACCOUNTS 기준 일괄 보장)
+  for (const demo of DEMO_ACCOUNTS) {
+    let accountId: string | null = null;
+
+    if (demo.businessNumber) {
+      let acc = await db.query.accounts.findFirst({
+        where: eq(accounts.businessNumber, demo.businessNumber),
+      });
+      if (!acc) {
+        const [created] = await db
+          .insert(accounts)
+          .values({
+            name: demo.companyName,
+            businessNumber: demo.businessNumber,
+            representative: demo.representative ?? "대표자",
+            gradeId: gradeMap[demo.gradeCode],
+            status: demo.status,
+            creditLimit: demo.creditLimit ?? null,
+            creditTermDays: demo.creditTermDays ?? null,
+          })
+          .returning();
+        acc = created;
+      } else {
+        await db
+          .update(accounts)
+          .set({
+            name: demo.companyName,
+            representative: demo.representative ?? acc.representative,
+            gradeId: gradeMap[demo.gradeCode],
+            status: demo.status,
+            creditLimit: demo.creditLimit ?? null,
+            creditTermDays: demo.creditTermDays ?? null,
+          })
+          .where(eq(accounts.id, acc.id));
+      }
+      accountId = acc.id;
+    }
+
+    const existingMember = await db.query.members.findFirst({
+      where: eq(members.email, demo.email),
     });
-    console.log(`admin 생성: ${adminEmail}`);
+    if (!existingMember) {
+      await db.insert(members).values({
+        accountId,
+        email: demo.email,
+        passwordHash: hashPassword(demo.password),
+        name: demo.roleTitle,
+        role: demo.role,
+        status: demo.status,
+      });
+      console.log(`demo member 생성: ${demo.email}`);
+    } else {
+      await db
+        .update(members)
+        .set({
+          accountId,
+          name: demo.roleTitle,
+          passwordHash: hashPassword(demo.password),
+          role: demo.role,
+          status: demo.status,
+        })
+        .where(eq(members.id, existingMember.id));
+    }
+  }
+
+  // 2. 환경변수로 지정된 별도 운영 관리자가 있는 경우 함께 시드
+  const envAdminEmail = process.env.ADMIN_EMAIL;
+  if (envAdminEmail && !DEMO_ACCOUNTS.some((a) => a.email === envAdminEmail)) {
+    const envAdmin = await db.query.members.findFirst({ where: eq(members.email, envAdminEmail) });
+    if (!envAdmin) {
+      await db.insert(members).values({
+        email: envAdminEmail,
+        passwordHash: hashPassword(process.env.ADMIN_PASSWORD ?? "admin1234!"),
+        name: "운영최고관리자",
+        role: "SUPER_ADMIN",
+        status: "APPROVED",
+      });
+      console.log(`env admin 생성: ${envAdminEmail}`);
+    }
   }
 
   await db

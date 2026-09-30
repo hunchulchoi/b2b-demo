@@ -38,4 +38,9 @@ POST /api/admin/members/:id/decision  {action: "approve"|"reject", reason}  (관
 
 ## 테스트
 
-`tests/auth.test.ts`(해시/토큰 4건), `tests/registration.test.ts`(가입·승인·반려 8건, 실DB).
+`tests/auth.test.ts`(해시/토큰 4건), `tests/registration.test.ts`(가입·승인·반려 8건, 실DB), `tests/login-quick.test.tsx`(테스트 계정 빠른 로그인, 인증 API, 권한 분기 11건).
+
+## 데모 테스트 계정
+
+데모 및 평가 편의를 위해 `/login` 페이지에 3종 테스트 계정 빠른 로그인(최고관리자, 승인 거래처, 승인 대기 거래처) 원클릭 프리셋을 제공합니다. 상세 명세는 `docs/test-accounts-login.md`를 참고하십시오.
+
