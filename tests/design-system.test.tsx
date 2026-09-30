@@ -128,5 +128,36 @@ describe("Design.md 및 B2B 벤치마킹 디자인 시스템 검증", () => {
       expect(html).toContain("매출·미수금");
       expect(html).toContain("관리자 콘텐츠");
     });
+
+    it("관리자 사이드바는 RBAC 역할에 따라 메뉴를 필터링한다 (회계담당자)", async () => {
+      const { requireAdmin } = await import("@/lib/session");
+      vi.mocked(requireAdmin).mockResolvedValueOnce({
+        id: "admin-acct",
+        role: "ACCOUNTANT",
+        name: "정산담당",
+      });
+      const { default: AdminLayout } = await import("@/app/admin/layout");
+      const html = renderToStaticMarkup(
+        await AdminLayout({ children: <div>정산 대시보드</div> })
+      );
+      // ACCOUNTANT has access to analytics, orders/payments, but NOT members or quotes
+      expect(html).toContain("매출·미수금");
+      expect(html).not.toContain("가입 승인 관리");
+      expect(html).not.toContain("견적 요청 관리");
+    });
+
+    it("한국 표준시(KST) 포맷터는 UTC 기준 시간 왜곡을 방지한다", async () => {
+      const { formatKSTDateTime, formatKSTDate } = await import("@/lib/format-date");
+      // UTC 2026-09-30 00:30 is KST 2026-09-30 09:30
+      const utcDate = new Date("2026-09-30T00:30:00Z");
+      expect(formatKSTDateTime(utcDate)).toContain("2026-09-30");
+      expect(formatKSTDateTime(utcDate)).toContain("09:30");
+      expect(formatKSTDate(utcDate)).toBe("2026-09-30");
+    });
+
+    it("테이블 래퍼(.table-wrap)는 가로 스크롤을 보장한다", () => {
+      expect(css).toMatch(/\.table-wrap\s*\{[^}]*overflow-x:\s*auto/i);
+      expect(css).toMatch(/\.table-wrap\s*\{[^}]*width:\s*100%/i);
+    });
   });
 });

@@ -1,24 +1,35 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/session";
+import { can, type AdminAction } from "@/lib/rbac";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-const ADMIN_MENUS = [
+interface MenuItem {
+  label: string;
+  href: string;
+  action?: AdminAction;
+}
+
+const ADMIN_MENUS: MenuItem[] = [
   { label: "관리 개요", href: "/admin" },
-  { label: "가입 승인 관리", href: "/admin/members" },
-  { label: "견적 요청 관리", href: "/admin/quotes" },
-  { label: "주문 관리", href: "/admin/orders" },
-  { label: "송장 일괄 등록", href: "/admin/shipments" },
-  { label: "1:1 문의 관리", href: "/admin/inquiries" },
-  { label: "대량 업로드/다운로드", href: "/admin/bulk" },
-  { label: "매출·미수금 대시보드", href: "/admin/analytics" },
+  { label: "가입 승인 관리", href: "/admin/members", action: "members" },
+  { label: "견적 요청 관리", href: "/admin/quotes", action: "quotes" },
+  { label: "주문 관리", href: "/admin/orders", action: "orders" },
+  { label: "송장 일괄 등록", href: "/admin/shipments", action: "shipments" },
+  { label: "1:1 문의 관리", href: "/admin/inquiries", action: "inquiries" },
+  { label: "대량 업로드/다운로드", href: "/admin/bulk", action: "bulk" },
+  { label: "매출·미수금 대시보드", href: "/admin/analytics", action: "analytics" },
 ];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
   if (!admin) redirect("/login");
+
+  const visibleMenus = ADMIN_MENUS.filter(
+    (m) => !m.action || can(admin.role, m.action),
+  );
 
   return (
     <div className="admin-layout">
@@ -32,7 +43,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </div>
         </div>
         <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {ADMIN_MENUS.map((m) => (
+          {visibleMenus.map((m) => (
             <Link key={m.href} href={m.href}>
               {m.label}
             </Link>

@@ -4,6 +4,7 @@ import { createDb } from "@/db";
 import { quotes, quoteItems } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
+import { formatKSTDate } from "@/lib/format-date";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import ConvertButton from "./convert-button";
 
@@ -35,18 +36,45 @@ export default async function QuoteDetailPage({
 
   const items = await db.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, id) });
 
+  const isIssued = q.status === "ISSUED";
+  const isRequested = q.status === "REQUESTED";
+  const isConverted = q.status === "CONVERTED";
+  const isTerminated = ["EXPIRED", "REJECTED", "CANCELLED"].includes(q.status);
+
   return (
     <main className="wrap wide">
       <PageHeader
         title={`견적서 ${q.quoteNo}`}
-        sub={q.validUntil ? `유효기간: ~${q.validUntil}까지 유효` : "견적 검토 중"}
+        sub={q.validUntil ? `유효기간: ~${q.validUntil}까지 유효` : isRequested ? "관리자 견적 검토 중" : undefined}
         actions={<StatusBadge status={q.status} label={LABEL[q.status]} />}
       />
 
-      <div className="notice-box">
-        <strong>※ B2B 확정 견적 단가 스냅샷:</strong> 견적 발행 시점의 품목 규격 및 단가가 고정되며, 
-        추후 기준 단가가 인상/인하되더라도 확정된 단가 조건으로 1클릭 주문 전환됩니다.
-      </div>
+      {isRequested && (
+        <div className="notice-box" style={{ borderLeftColor: "var(--warn)" }}>
+          <strong>※ 견적 검토 진행 중:</strong> 현재 관리자가 품목별 전용 단가 및 공급 조건을 검토하고 있습니다. 
+          관리자 발행 완료 전까지 단가 및 예상 합계는 변경될 수 있습니다.
+        </div>
+      )}
+
+      {isIssued && (
+        <div className="notice-box">
+          <strong>※ B2B 확정 견적 단가 스냅샷:</strong> 견적 발행 시점의 품목 규격 및 단가가 고정되었으며, 
+          추후 기준 단가가 변동되더라도 유효기한 내 확정 단가로 1클릭 주문 전환이 가능합니다.
+        </div>
+      )}
+
+      {isConverted && (
+        <div className="notice-box" style={{ borderLeftColor: "var(--ok)" }}>
+          <strong>※ 주문 전환 완료:</strong> 본 견적서는 확정 주문서로 전환 체결되었습니다.
+        </div>
+      )}
+
+      {isTerminated && (
+        <div className="notice-box" style={{ borderLeftColor: "var(--danger)" }}>
+          <strong>※ {LABEL[q.status]} 견적서:</strong> 본 견적서는 {LABEL[q.status]} 처리되어 주문 전환이 불가능합니다. 
+          필요 시 신규 견적 요청(RFQ)을 접수해 주세요.
+        </div>
+      )}
 
       <div className="card" style={{ marginBottom: 24, padding: "18px 24px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
         <div>
@@ -54,12 +82,12 @@ export default async function QuoteDetailPage({
           <span className="num" style={{ fontWeight: 600, fontSize: 14 }}>{q.quoteNo}</span>
         </div>
         <div>
-          <span className="muted" style={{ display: "block", fontSize: 12 }}>견적 요청일</span>
-          <span className="num" style={{ fontSize: 14 }}>{q.createdAt.toISOString().slice(0, 10)}</span>
+          <span className="muted" style={{ display: "block", fontSize: 12 }}>견적 요청일 (KST)</span>
+          <span className="num" style={{ fontSize: 14 }}>{formatKSTDate(q.createdAt)}</span>
         </div>
         <div>
           <span className="muted" style={{ display: "block", fontSize: 12 }}>유효 기한</span>
-          <span className="num" style={{ fontSize: 14 }}>{q.validUntil ?? "검토 완료 후 결정"}</span>
+          <span className="num" style={{ fontSize: 14 }}>{q.validUntil ?? (isRequested ? "발행 시 확정" : "-")}</span>
         </div>
         {q.requestNote && (
           <div style={{ gridColumn: "1 / -1" }}>
@@ -75,32 +103,34 @@ export default async function QuoteDetailPage({
         )}
       </div>
 
-      <table className="table">
-        <thead>
-          <tr>
-            <th style={{ width: 140 }}>SKU</th>
-            <th>품명</th>
-            <th style={{ width: 100 }}>수량</th>
-            <th style={{ width: 120 }}>확정 단가</th>
-            <th style={{ width: 130 }}>공급가액</th>
-            <th style={{ width: 110 }}>부가세</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id}>
-              <td className="num">{i.sku}</td>
-              <td>{i.productName}</td>
-              <td className="num">
-                {i.qty} {i.unit}
-              </td>
-              <td className="num">{fmt(i.unitPrice)}원</td>
-              <td className="num">{fmt(i.supplyAmount)}원</td>
-              <td className="num">{fmt(i.vatAmount)}원</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th style={{ width: 140 }}>SKU</th>
+              <th>품명</th>
+              <th style={{ width: 100 }}>수량</th>
+              <th style={{ width: 130 }}>{isRequested ? "요청 시점 단가" : "확정 단가"}</th>
+              <th style={{ width: 130 }}>{isRequested ? "예상 공급가" : "공급가액"}</th>
+              <th style={{ width: 110 }}>부가세</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <tr key={i.id}>
+                <td className="num">{i.sku}</td>
+                <td>{i.productName}</td>
+                <td className="num">
+                  {i.qty} {i.unit}
+                </td>
+                <td className="num">{fmt(i.unitPrice)}원</td>
+                <td className="num">{fmt(i.supplyAmount)}원</td>
+                <td className="num">{fmt(i.vatAmount)}원</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div
         className="card"
@@ -114,10 +144,10 @@ export default async function QuoteDetailPage({
         }}
       >
         <div style={{ fontSize: 15, fontWeight: 700, borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
-          견적 금액 합계
+          {isRequested ? "견적 예상 금액 (검토중)" : "견적 확정 금액 합계"}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-          <span className="muted">공급가액 합계</span>
+          <span className="muted">{isRequested ? "예상 공급가액" : "공급가액 합계"}</span>
           <strong className="num">{fmt(q.supplyTotal)}원</strong>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
@@ -141,12 +171,12 @@ export default async function QuoteDetailPage({
             color: "var(--ink)",
           }}
         >
-          <span>견적 총액</span>
+          <span>{isRequested ? "예상 총액" : "견적 총액"}</span>
           <span className="num" style={{ color: "var(--accent)" }}>
             {fmt(q.grandTotal)}원
           </span>
         </div>
-        {q.status === "ISSUED" && (
+        {isIssued && (
           <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
             <ConvertButton quoteId={q.id} />
           </div>

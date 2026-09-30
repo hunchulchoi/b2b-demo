@@ -4,6 +4,7 @@ import { createDb } from "@/db";
 import { orders, orderItems, shipments } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
+import { formatKSTDateTime } from "@/lib/format-date";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import ReorderButton from "./reorder-button";
 import OrderActions from "./order-actions";
@@ -66,7 +67,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         불변 레코드로 영구 보존되며 마스터 단가 변경의 영향을 받지 않습니다.
       </div>
 
-      {/* 주문 상태 프로세스 바 (마켓봄 / SparkLayer 벤치마킹) */}
+      {/* 주문 상태 프로세스 바 (텍스트 대비 4.5:1 준수) */}
       {!isAbnormal ? (
         <div
           className="card"
@@ -81,7 +82,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           }}
         >
           {ORDER_STEPS.map((step, idx) => {
-            const isPassed = currentStepIdx >= idx;
+            const isPassed = currentStepIdx > idx;
             const isCurrent = currentStepIdx === idx;
             return (
               <div
@@ -90,32 +91,32 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
-                  opacity: isPassed ? 1 : 0.45,
                   fontWeight: isCurrent ? 700 : 500,
-                  color: isCurrent ? "var(--accent)" : isPassed ? "var(--ink)" : "var(--ink-3)",
+                  color: isCurrent ? "var(--accent)" : isPassed ? "var(--ink)" : "var(--ink-2)",
                   fontSize: 13,
                   whiteSpace: "nowrap",
                 }}
               >
                 <span
                   style={{
-                    width: 22,
-                    height: 22,
+                    width: 24,
+                    height: 24,
                     borderRadius: "50%",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    background: isCurrent ? "var(--accent)" : isPassed ? "var(--ok)" : "#e5e8ee",
-                    color: isPassed ? "#fff" : "var(--ink-2)",
-                    fontSize: 11,
+                    background: isCurrent ? "var(--accent)" : isPassed ? "var(--ok)" : "#f0f2ed",
+                    border: isCurrent || isPassed ? "none" : "1px solid var(--line)",
+                    color: isCurrent || isPassed ? "#ffffff" : "var(--ink-2)",
+                    fontSize: 12,
                     fontWeight: 700,
                   }}
                 >
-                  {isPassed && !isCurrent ? "✓" : idx + 1}
+                  {isPassed ? "✓" : idx + 1}
                 </span>
                 <span>{step.label}</span>
                 {idx < ORDER_STEPS.length - 1 && (
-                  <span style={{ color: "#c5c8d0", marginLeft: 4 }}>›</span>
+                  <span style={{ color: "var(--ink-3)", marginLeft: 6 }}>›</span>
                 )}
               </div>
             );
@@ -129,7 +130,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         </div>
       )}
 
-      {/* 결제 및 배송 안내 카드 */}
+      {/* 결제 및 배송 안내 카드 (한국 표준시 KST) */}
       <div
         className="card"
         style={{
@@ -147,16 +148,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </span>
         </div>
         <div>
-          <span className="muted" style={{ display: "block", fontSize: 12 }}>주문 일시</span>
+          <span className="muted" style={{ display: "block", fontSize: 12 }}>주문 일시 (KST)</span>
           <span className="num" style={{ fontSize: 14 }}>
-            {o.createdAt.toISOString().slice(0, 16).replace("T", " ")}
+            {formatKSTDateTime(o.createdAt)}
           </span>
         </div>
         {o.status === "PAYMENT_PENDING" && o.paymentDueAt && (
           <div>
-            <span className="muted" style={{ display: "block", fontSize: 12 }}>입금 기한</span>
+            <span className="muted" style={{ display: "block", fontSize: 12 }}>입금 기한 (KST)</span>
             <span className="num" style={{ color: "var(--danger)", fontWeight: 700, fontSize: 14 }}>
-              ~{o.paymentDueAt.toISOString().slice(0, 16).replace("T", " ")} (48시간 자동 취소)
+              ~{formatKSTDateTime(o.paymentDueAt)} (48시간 자동 취소)
             </span>
           </div>
         )}
@@ -180,35 +181,37 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         )}
       </div>
 
-      <table className="table">
-        <thead>
-          <tr>
-            <th style={{ width: 140 }}>SKU</th>
-            <th>품명</th>
-            <th style={{ width: 100 }}>수량</th>
-            <th style={{ width: 120 }}>단가 (확정)</th>
-            <th style={{ width: 130 }}>공급가액</th>
-            <th style={{ width: 110 }}>부가세</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id}>
-              <td className="num">{i.sku}</td>
-              <td>
-                <span style={{ fontWeight: 600 }}>{i.productName}</span>
-                {i.stockCheckFlag && <span className="badge st-PENDING" style={{ marginLeft: 6 }}>재고확인</span>}
-              </td>
-              <td className="num">
-                {i.qty} {i.unit}
-              </td>
-              <td className="num">{fmt(i.unitPrice)}원</td>
-              <td className="num">{fmt(i.supplyAmount)}원</td>
-              <td className="num">{fmt(i.vatAmount)}원</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th style={{ width: 140 }}>SKU</th>
+              <th>품명</th>
+              <th style={{ width: 100 }}>수량</th>
+              <th style={{ width: 120 }}>단가 (확정)</th>
+              <th style={{ width: 130 }}>공급가액</th>
+              <th style={{ width: 110 }}>부가세</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <tr key={i.id}>
+                <td className="num">{i.sku}</td>
+                <td>
+                  <span style={{ fontWeight: 600 }}>{i.productName}</span>
+                  {i.stockCheckFlag && <span className="badge st-PENDING" style={{ marginLeft: 6 }}>재고확인</span>}
+                </td>
+                <td className="num">
+                  {i.qty} {i.unit}
+                </td>
+                <td className="num">{fmt(i.unitPrice)}원</td>
+                <td className="num">{fmt(i.supplyAmount)}원</td>
+                <td className="num">{fmt(i.vatAmount)}원</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div
         className="card"

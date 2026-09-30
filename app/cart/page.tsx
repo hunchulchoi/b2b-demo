@@ -38,38 +38,40 @@ export default async function CartPage() {
         </div>
       ) : (
         <>
-          <table className="table">
-            <thead>
-              <tr>
-                <th style={{ width: 140 }}>SKU</th>
-                <th>품명</th>
-                <th style={{ width: 120 }}>단가 (공급가)</th>
-                <th style={{ width: 100 }}>수량</th>
-                <th style={{ width: 130 }}>공급가액</th>
-                <th style={{ width: 110 }}>부가세 (10%)</th>
-                <th style={{ width: 70 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.items.map((i) => (
-                <tr key={i.id}>
-                  <td className="num">{i.sku}</td>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{i.name}</div>
-                  </td>
-                  <td className="num">{fmt(i.unitPrice)}원</td>
-                  <td className="num">
-                    {i.qty} {i.unit}
-                  </td>
-                  <td className="num">{fmt(i.supplyAmount)}원</td>
-                  <td className="num">{fmt(i.vatAmount)}원</td>
-                  <td>
-                    <CartActions itemId={i.id} />
-                  </td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th style={{ width: 140 }}>SKU</th>
+                  <th>품명</th>
+                  <th style={{ width: 120 }}>단가 (공급가)</th>
+                  <th style={{ width: 100 }}>수량</th>
+                  <th style={{ width: 130 }}>공급가액</th>
+                  <th style={{ width: 110 }}>부가세 (10%)</th>
+                  <th style={{ width: 70 }}></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {detail.items.map((i) => (
+                  <tr key={i.id}>
+                    <td className="num">{i.sku}</td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{i.name}</div>
+                    </td>
+                    <td className="num">{fmt(i.unitPrice)}원</td>
+                    <td className="num">
+                      {i.qty} {i.unit}
+                    </td>
+                    <td className="num">{fmt(i.supplyAmount)}원</td>
+                    <td className="num">{fmt(i.vatAmount)}원</td>
+                    <td>
+                      <CartActions itemId={i.id} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <div
             className="card"

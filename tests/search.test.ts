@@ -23,8 +23,9 @@ beforeAll(async () => {
 
 describe("상품 검색 인덱스 (M1-4)", () => {
   it("한글 부분 문자열로 검색된다 (trigram)", async () => {
-    const id = await put(`육각볼트 스테인리스 ${uniq()}`, `SKU-${uniq()}`);
-    const hits = await searchProducts(db, { query: "육각볼트" });
+    const kw = `육각볼트${uniq()}`;
+    const id = await put(`${kw} 스테인리스`, `SKU-${uniq()}`);
+    const hits = await searchProducts(db, { query: kw });
     expect(hits.map((h) => h.productId)).toContain(id);
   });
 
