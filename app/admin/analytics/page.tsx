@@ -50,28 +50,30 @@ export default async function AdminAnalyticsPage({
       </div>
 
       <h2 style={{ marginTop: 32 }}>거래처별 발주·미수금</h2>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>거래처</th>
-            <th>주문수</th>
-            <th>매출</th>
-            <th>미수금</th>
-            <th>최근 주문</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.accountId}>
-              <td>{r.accountName}</td>
-              <td className="num">{r.orderCount}</td>
-              <td className="num">{fmt(r.revenue)}</td>
-              <td className="num">{fmt(r.receivable)}</td>
-              <td className="muted">{r.lastOrderAt?.slice(0, 10) ?? "-"}</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>거래처</th>
+              <th>주문수</th>
+              <th>매출</th>
+              <th>미수금</th>
+              <th>최근 주문</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.accountId}>
+                <td>{r.accountName}</td>
+                <td className="num">{r.orderCount}</td>
+                <td className="num">{fmt(r.revenue)}</td>
+                <td className="num">{fmt(r.receivable)}</td>
+                <td className="muted">{r.lastOrderAt?.slice(0, 10) ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }

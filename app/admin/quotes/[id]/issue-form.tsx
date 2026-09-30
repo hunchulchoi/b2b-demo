@@ -44,62 +44,71 @@ export default function IssueForm({
   async function submit() {
     setBusy(true);
     setErr("");
-    const res = await fetch(`/api/admin/quotes/${quoteId}/issue`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        lines: items.map((i) => ({ quoteItemId: i.id, unitPrice: prices[i.id] ?? i.unitPrice })),
-        shippingFee,
-        shippingFeeReason: shippingFeeReason || undefined,
-        adminNote: adminNote || undefined,
-        validDays,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) router.push("/admin/quotes");
-    else {
-      setErr(data.error ?? "발행 실패");
+    try {
+      const res = await fetch(`/api/admin/quotes/${quoteId}/issue`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          lines: items.map((i) => ({ quoteItemId: i.id, unitPrice: prices[i.id] ?? i.unitPrice })),
+          shippingFee,
+          shippingFeeReason: shippingFeeReason || undefined,
+          adminNote: adminNote || undefined,
+          validDays,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        router.push("/admin/quotes");
+      } else {
+        setErr(data.error ?? "견적 발행에 실패했습니다.");
+        setBusy(false);
+      }
+    } catch {
+      setErr("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
       setBusy(false);
     }
   }
 
   return (
     <>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>SKU</th>
-            <th>품명</th>
-            <th>수량</th>
-            <th>요청 단가</th>
-            <th style={{ width: 130 }}>확정 단가</th>
-            <th>공급가</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id}>
-              <td className="num">{i.sku}</td>
-              <td>{i.productName}</td>
-              <td className="num">
-                {i.qty} {i.unit}
-              </td>
-              <td className="num">{fmt(i.unitPrice)}</td>
-              <td>
-                <input
-                  type="number"
-                  min={0}
-                  value={prices[i.id]}
-                  onChange={(e) =>
-                    setPrices((p) => ({ ...p, [i.id]: Number(e.target.value) }))
-                  }
-                />
-              </td>
-              <td className="num">{fmt((prices[i.id] ?? 0) * i.qty)}</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>품명</th>
+              <th>수량</th>
+              <th>요청 단가</th>
+              <th style={{ width: 130 }}>확정 단가</th>
+              <th>공급가</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <tr key={i.id}>
+                <td className="num">{i.sku}</td>
+                <td>{i.productName}</td>
+                <td className="num">
+                  {i.qty} {i.unit}
+                </td>
+                <td className="num">{fmt(i.unitPrice)}</td>
+                <td>
+                  <input
+                    type="number"
+                    min={0}
+                    value={prices[i.id]}
+                    aria-label={`${i.productName} 확정 단가`}
+                    onChange={(e) =>
+                      setPrices((p) => ({ ...p, [i.id]: Number(e.target.value) }))
+                    }
+                  />
+                </td>
+                <td className="num">{fmt((prices[i.id] ?? 0) * i.qty)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="card form" style={{ marginTop: 16, maxWidth: 480 }}>
         <label>
           배송비(원) — 공급가 기준 자동계산된 기본값 조정 가능

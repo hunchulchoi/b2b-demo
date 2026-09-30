@@ -13,15 +13,21 @@ export default function CheckoutActions() {
   async function call(path: string, body: object, done: (d: { order?: { id: string }; quote?: { id: string } }) => string) {
     setBusy(true);
     setErr("");
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (res.ok) router.push(done(data));
-    else {
-      setErr(data.error ?? "실패");
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        router.push(done(data));
+      } else {
+        setErr(data.error ?? "요청 처리에 실패했습니다.");
+        setBusy(false);
+      }
+    } catch {
+      setErr("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
       setBusy(false);
     }
   }
@@ -34,8 +40,9 @@ export default function CheckoutActions() {
           style={{ flex: 1 }}
           disabled={busy}
           onClick={() => {
-            const note = prompt("견적 요청 메모 (선택 사항)") ?? undefined;
-            call("/api/quotes", { note }, (d) => `/quotes/${d.quote!.id}`);
+            const note = prompt("견적 요청 메모 (선택 사항)");
+            if (note === null) return; // 사용자가 취소한 경우 요청하지 않음
+            call("/api/quotes", { note: note.trim() || undefined }, (d) => `/quotes/${d.quote!.id}`);
           }}
         >
           {busy ? "처리 중…" : "견적 요청하기 (RFQ)"}

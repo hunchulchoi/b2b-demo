@@ -62,7 +62,21 @@ export default async function AdminMembersPage() {
                   <td className="num">{r.businessNumber ?? "-"}</td>
                   <td>{r.name}</td>
                   <td>{r.email}</td>
-                  <td className="num">{r.license ? "📎" : "-"}</td>
+                  <td className="num">
+                    {r.license ? (
+                      <a
+                        href={`/api/admin/members/${r.id}/license`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "var(--accent)", textDecoration: "none", fontWeight: 600 }}
+                        aria-label={`${r.company ?? r.name} 사업자등록증 열람`}
+                      >
+                        📎 열람
+                      </a>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
                   <td>
                     <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />
                   </td>

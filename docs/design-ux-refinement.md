@@ -89,14 +89,31 @@
 
 ## 6. 테스트 및 검증 결과
 
-- **TDD 신규 테스트**: `tests/design-system.test.tsx` (15개 테스트 전체 통과)
+- **TDD 신규 테스트**: `tests/design-system.test.tsx` (19개 테스트 전체 통과)
   - 컬러 토큰 정밀값 검증
   - 타이포그래피 및 Pretendard / tabular-nums 검증
   - 접근성 포커스(3px offset) 및 모션 감소 검증
   - 컨테이너 1280px 및 224px 관리자 레이아웃 검증
   - 관리자 사이드바 RBAC 필터링 검증
   - 한국 표준시(KST) 포맷터 검증
-  - 테이블 래퍼(.table-wrap) 가로 스크롤 검증
-  - B2B 가격 마스킹 및 홈/관리자 화면 검증
-- **전체 단위/통합 테스트**: 25개 테스트 파일, 159개 테스트 전부 통과 (`npm test`)
+  - 테이블 래퍼(.table-wrap) 가로 스크롤 및 전 화면 적용 검증
+  - 모바일 hero(32px) 캐스케이드 순서 및 767px 반응형 분기 검증
+  - 입력 필드(일반 및 테이블 수량) ink-3 테두리 대비 검증
+  - 회원가입 사업자등록증 필수 검증
+- **정적 타입 검사**: `npx tsc --noEmit` 통과 (0 errors)
+- **전체 단위/통합 테스트**: 25개 테스트 파일, 163개 테스트 전부 통과 (`npm test`)
 - **빌드 검증**: `npm run build` Turbopack 프로덕션 빌드 성공 (29개 엔드포인트)
+
+---
+
+## 7. 외부 에이전트 교차 검수 및 개선 조치 내역
+
+AGENTS.md 규칙에 따라 `codex exec` 및 `agy -p`를 통한 독립적 교차 코드 리뷰를 수행하고 지적 사항을 전건 개선하였습니다.
+
+| 번호 | 등급 | 결함 내용 | 개선 및 반영 조치 |
+|---|---|---|---|
+| **F4** | P2 | 사업자등록증 첨부 후 관리자 열람 불가 | `app/api/admin/members/[id]/license` 보안 엔드포인트 구현 (상위 경로 탐색 방어) 및 회원 관리 표에 `📎 열람` 링크 연동 |
+| **F5** | P2 | 주문/견적 실패 시 UI 영구 잠김 및 prompt 취소 버그 | `checkout-actions`, `quick-order-table`, `convert-button`, `issue-form`에 `try...catch...finally` 적용, prompt [취소] 시 요청 중단 |
+| **F6** | P2 | 주요 업무 화면 테이블 가로 스크롤 누락 | 퀵오더, 견적 발행, 매출 통계, 송장 등록 화면 표에 `.table-wrap` 추가 |
+| **F7** | P2 | 모바일 hero 48px 캐스케이드 오버라이드 및 테두리 대비 미달 | `.hero h1 { 48px }`를 미디어 쿼리 상단으로 이동하고 모바일 32px 최종 적용, 수량 입력 테두리 `var(--ink-3)` 적용, 767px 브레이크포인트 규격화 |
+| **F8** | P2 | RBAC Mock 객체 타입 누락으로 `tsc` 컴파일 실패 | `CurrentMember` 인터페이스(`email`, `status`, `accountId`)에 맞춰 mock fixture 보완, `tsc --noEmit` 0 에러 달성 |

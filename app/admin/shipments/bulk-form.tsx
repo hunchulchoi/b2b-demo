@@ -14,13 +14,19 @@ export default function BulkForm() {
 
   async function submit() {
     setBusy(true);
-    const res = await fetch("/api/admin/shipments/bulk", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ csv }),
-    });
-    setResult(await res.json());
-    setBusy(false);
+    try {
+      const res = await fetch("/api/admin/shipments/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ csv }),
+      });
+      const data = await res.json().catch(() => ({ ok: [], errors: [{ orderNo: "-", reason: "응답 처리 실패" }] }));
+      setResult(data);
+    } catch {
+      setResult({ ok: [], errors: [{ orderNo: "-", reason: "네트워크 오류가 발생했습니다." }] });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -44,22 +50,24 @@ export default function BulkForm() {
         </p>
       )}
       {result && result.errors.length > 0 && (
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>주문번호</th>
-              <th>사유</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.errors.map((e, i) => (
-              <tr key={i} className="row-error">
-                <td className="num">{e.orderNo}</td>
-                <td>{e.reason}</td>
+        <div className="table-wrap" style={{ marginTop: 12 }}>
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th>주문번호</th>
+                <th>사유</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {result.errors.map((e, i) => (
+                <tr key={i} className="row-error">
+                  <td className="num">{e.orderNo}</td>
+                  <td>{e.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
