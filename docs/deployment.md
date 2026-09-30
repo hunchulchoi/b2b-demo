@@ -1,29 +1,61 @@
 # 운영 배포·백업·인계 (M4-5)
 
-## 배포
+## 배포 — Portainer 스택 (devfor.link)
 
-```bash
-# 1) 환경 준비 — .env.production (git 제외)
-cp .env.example .env.production && vi .env.production
+`compose.yaml`은 devfor.link 공용 인프라(postgres/minio/traefik/sablier, 전부 external 네트워크)에
+연결되는 Portainer 스택 형식이다. `env_file` 없이 스택 변수(`${VAR}`)로만 주입한다.
 
-# 2) 빌드·기동 (Dockerfile + compose)
-docker compose build && docker compose up -d
-
-# 3) 마이그레이션 + 시드
-npm run db:migrate && npx tsx scripts/seed.ts
-
-# 4) 헬스체크
-curl -sf http://localhost:3000/api/health
+```text
+Portainer > Stacks > Add stack
+  - Repository: 이 Git 리포
+  - Compose path: compose.yaml
+  - Environment variables: 아래 표 참고
 ```
 
-### 필수 환경변수
+배포 후 `https://b2b-demo.devfor.link`으로 접속.
+라우팅: Traefik 라벨 `Host(b2b-demo.devfor.link)` + Let's Encrypt + sablier scale-to-zero
+(idle 1h 후 stop, 접속 시 자동 wake — 첫 요청은 몇 초 지연).
+컨테이너 기동 시 `drizzle-kit migrate`(최대 10회 재시도) → `tsx scripts/seed.ts` → `next start`.
+
+### 스택 변수 (Portainer > Environment variables)
+
+필수 (`${VAR:?}` — 미설정 시 배포 즉시 실패):
 | 변수 | 용도 |
 |------|------|
-| `DATABASE_URL` | PostgreSQL 접속 |
-| `SESSION_SECRET` | 세션 서명(운영은 강한 랜덤) |
-| `APP_BASE_URL` | 외부 도메인 |
-| `PG_VENDOR`/`PG_WEBHOOK_SECRET` | 실 PG 연동 시 (기본 mock) |
-| `SMTP_*` | 메일 어댑터 교체 시 |
+| `DB_PASSWORD` | 공용 postgres의 `b2b_demo` 계정 비밀번호 (URL-safe 문자만) |
+| `SESSION_SECRET` | 세션 HMAC 서명 키 — 강한 랜덤 값 |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | 공용 MinIO `b2b-demo` 버킷 키 |
+
+선택 (기본값 있음):
+| 변수 | 기본값 |
+|------|--------|
+| `DB_USER` / `DB_NAME` | `b2b_demo` / `b2b_demo` |
+| `APP_BASE_URL` | `https://b2b-demo.devfor.link` |
+| `APP_PORT` | `3010` (127.0.0.1 로컬 바인딩, Traefik과 무관) |
+| `PG_VENDOR` / `PG_WEBHOOK_SECRET` | `mock` / `dev-webhook-secret` (실 PG 연동 시 반드시 설정) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@b2b.demo` / `admin1234!` — **운영 시 반드시 오버라이드** |
+| `S3_*` / `AWS_*` | MinIO `http://minio:9000`, 버킷 `b2b-demo` — `AWS_*`는 미설정 시 `S3_*`에서 파생 |
+| `OPENSEARCH_*` | `http://opensearch-nori:9200` (검색 백엔드 교체 대비, 현재 코드 미사용) |
+| `TRAEFIK_HOST` | `b2b-demo.devfor.link` |
+| `TRAEFIK_NETWORK` / `POSTGRES_NETWORK` / `MINIO_NETWORK` / `OPENSEARCH_NETWORK` | `traefik_default` / `postgres_default` / `minio_default` / `opensearch_opensearch-net` |
+| `UPLOADS_VOLUME` | `b2b-demo-uploads` (업로드 파일 named volume) |
+| `UPLOAD_DIR` | `data/uploads` (= `/app/data/uploads`) |
+
+주의: `.env`의 `AWS_ENDPOINT=http://localhost:9000` 같은 localhost 값은
+로컬 개발용이다. 스택 변수에는 컨테이너 호스트명(`minio`, `postgres`, `opensearch-nori`)을 쓴다.
+
+## 로컬 검증 (컨테이너 실행 없이)
+
+```bash
+SESSION_SECRET=x docker compose config --quiet   # 필수 변수 채운 상태로 렌더링 확인
+docker compose config                            # 필수 변수 누락 시 에러 확인
+```
+
+## 인프라 사전 조건
+
+- 공용 postgres에 `b2b_demo` DB·유저 생성 완료(확인됨), MinIO `b2b-demo` 버킷·키 발급
+- `conf/traefik/dynamic.yml`에 `sablier-b2b-demo` 미들웨어 등록됨(추가 완료)
+- `b2b-demo.devfor.link` DNS → 이 호스트
 
 ## 백업
 
