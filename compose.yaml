@@ -23,10 +23,10 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-b2b_demo}:${DB_PASSWORD:?DB_PASSWORD required}@postgres:5432/${DB_NAME:-b2b_demo}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
       PG_VENDOR: ${PG_VENDOR:-mock}
-      # 실연동 PG사 사용 시 필수로 오버라이드
-      PG_WEBHOOK_SECRET: ${PG_WEBHOOK_SECRET:-dev-webhook-secret}
+      # 기본 시크릿 주입 금지 — 위조 결제 콜백 방지용 필수
+      PG_WEBHOOK_SECRET: ${PG_WEBHOOK_SECRET:?PG_WEBHOOK_SECRET required}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@b2b.demo}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234!}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD required}
       UPLOAD_DIR: ${UPLOAD_DIR:-data/uploads}
       # 공용 MinIO (minio:9000) / S3
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}

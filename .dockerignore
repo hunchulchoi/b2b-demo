@@ -13,3 +13,10 @@ data
 .*-check.txt
 *.tsbuildinfo
 AGENTS.md
+# 시크릿·로컬 산출물 유출 방지
+*.pem
+*.key
+*.dump
+*.log
+.npmrc
+backups

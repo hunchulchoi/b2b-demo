@@ -15,7 +15,8 @@ Portainer > Stacks > Add stack
 배포 후 `https://b2b-demo.devfor.link`으로 접속.
 라우팅: Traefik 라벨 `Host(b2b-demo.devfor.link)` + Let's Encrypt + sablier scale-to-zero
 (idle 1h 후 stop, 접속 시 자동 wake — 첫 요청은 몇 초 지연).
-컨테이너 기동 시 `drizzle-kit migrate`(최대 10회 재시도) → `tsx scripts/seed.ts` → `next start`.
+컨테이너 기동 시 `drizzle-kit migrate && tsx scripts/seed.ts`를 최대 10회 재시도 후 `next start`
+(sablier wake 때마다 재실행되지만 둘 다 멱등). 10회 연속 실패 시 컨테이너 Exited — Portainer에서 원인 확인 후 재기동.
 
 ### 스택 변수 (Portainer > Environment variables)
 
@@ -25,6 +26,8 @@ Portainer > Stacks > Add stack
 | `DB_PASSWORD` | 공용 postgres의 `b2b_demo` 계정 비밀번호 (URL-safe 문자만) |
 | `SESSION_SECRET` | 세션 HMAC 서명 키 — 강한 랜덤 값 |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | 공용 MinIO `b2b-demo` 버킷 키 |
+| `PG_WEBHOOK_SECRET` | PG 웹훅 서명 검증 키 — 기본값 주입 금지(위조 콜백 방지) |
+| `ADMIN_PASSWORD` | 최고관리자 초기 비밀번호 — 강한 값 필수 |
 
 선택 (기본값 있음):
 | 변수 | 기본값 |
@@ -32,8 +35,8 @@ Portainer > Stacks > Add stack
 | `DB_USER` / `DB_NAME` | `b2b_demo` / `b2b_demo` |
 | `APP_BASE_URL` | `https://b2b-demo.devfor.link` |
 | `APP_PORT` | `3010` (127.0.0.1 로컬 바인딩, Traefik과 무관) |
-| `PG_VENDOR` / `PG_WEBHOOK_SECRET` | `mock` / `dev-webhook-secret` (실 PG 연동 시 반드시 설정) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@b2b.demo` / `admin1234!` — **운영 시 반드시 오버라이드** |
+| `PG_VENDOR` | `mock` |
+| `ADMIN_EMAIL` | `admin@b2b.demo` |
 | `S3_*` / `AWS_*` | MinIO `http://minio:9000`, 버킷 `b2b-demo` — `AWS_*`는 미설정 시 `S3_*`에서 파생 |
 | `OPENSEARCH_*` | `http://opensearch-nori:9200` (검색 백엔드 교체 대비, 현재 코드 미사용) |
 | `TRAEFIK_HOST` | `b2b-demo.devfor.link` |

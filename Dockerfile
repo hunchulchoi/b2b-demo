@@ -29,5 +29,5 @@ COPY --from=build --chown=node:node /app/scripts ./scripts
 RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node
 EXPOSE 3000
-# restart: "no" 환경이므로 migrate 실패 시 Exited로 남지 않게 재시도 후 기동
-CMD ["sh", "-c", "i=0; until ./node_modules/.bin/drizzle-kit migrate; do i=$((i+1)); [ $i -ge 10 ] && exit 1; sleep 3; done; ./node_modules/.bin/tsx scripts/seed.ts; exec ./node_modules/.bin/next start"]
+# restart: "no" 환경이므로 migrate·seed 실패 시 Exited로 남지 않게 묶어서 재시도 후 기동
+CMD ["sh", "-c", "i=0; until ./node_modules/.bin/drizzle-kit migrate && ./node_modules/.bin/tsx scripts/seed.ts; do i=$((i+1)); [ $i -ge 10 ] && exit 1; sleep 3; done; exec ./node_modules/.bin/next start"]
