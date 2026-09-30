@@ -27,31 +27,38 @@ export default function CheckoutActions() {
   }
 
   return (
-    <span className="btn-row">
-      <button
-        className="btn secondary"
-        disabled={busy}
-        onClick={() => {
-          const note = prompt("견적 요청 메모 (선택)") ?? undefined;
-          call("/api/quotes", { note }, (d) => `/quotes/${d.quote!.id}`);
-        }}
-      >
-        견적 요청
-      </button>
-      <button
-        className="btn"
-        disabled={busy}
-        onClick={() =>
-          call(
-            "/api/orders",
-            { paymentMethod: "BANK_TRANSFER", idempotencyKey: idemKey },
-            (d) => `/orders/${d.order!.id}`,
-          )
-        }
-      >
-        주문하기(무통장)
-      </button>
-      {err && <span className="form-error">{err}</span>}
-    </span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", gap: 10 }}>
+        <button
+          className="btn secondary"
+          style={{ flex: 1 }}
+          disabled={busy}
+          onClick={() => {
+            const note = prompt("견적 요청 메모 (선택 사항)") ?? undefined;
+            call("/api/quotes", { note }, (d) => `/quotes/${d.quote!.id}`);
+          }}
+        >
+          {busy ? "처리 중…" : "견적 요청하기 (RFQ)"}
+        </button>
+        <button
+          className="btn"
+          style={{ flex: 1 }}
+          disabled={busy}
+          onClick={() =>
+            call(
+              "/api/orders",
+              { paymentMethod: "BANK_TRANSFER", idempotencyKey: idemKey },
+              (d) => `/orders/${d.order!.id}`,
+            )
+          }
+        >
+          {busy ? "처리 중…" : "주문하기 (무통장)"}
+        </button>
+      </div>
+      <div className="muted" style={{ fontSize: 12, lineHeight: 1.4 }}>
+        ※ [견적 요청]: 대량 주문 단가 협의 접수 · [주문하기]: 가상계좌/무통장 즉시 발주 생성
+      </div>
+      {err && <div className="form-error">{err}</div>}
+    </div>
   );
 }

@@ -38,21 +38,52 @@ export default async function QuoteDetailPage({
   return (
     <main className="wrap wide">
       <PageHeader
-        title={`견적 ${q.quoteNo}`}
-        sub={q.validUntil ? `유효기간 ~${q.validUntil}` : undefined}
+        title={`견적서 ${q.quoteNo}`}
+        sub={q.validUntil ? `유효기간: ~${q.validUntil}까지 유효` : "견적 검토 중"}
         actions={<StatusBadge status={q.status} label={LABEL[q.status]} />}
       />
-      {q.requestNote && <p className="muted">요청 메모: {q.requestNote}</p>}
-      {q.adminNote && <p className="muted">관리자 메모: {q.adminNote}</p>}
+
+      <div className="notice-box">
+        <strong>※ B2B 확정 견적 단가 스냅샷:</strong> 견적 발행 시점의 품목 규격 및 단가가 고정되며, 
+        추후 기준 단가가 인상/인하되더라도 확정된 단가 조건으로 1클릭 주문 전환됩니다.
+      </div>
+
+      <div className="card" style={{ marginBottom: 24, padding: "18px 24px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
+        <div>
+          <span className="muted" style={{ display: "block", fontSize: 12 }}>견적 번호</span>
+          <span className="num" style={{ fontWeight: 600, fontSize: 14 }}>{q.quoteNo}</span>
+        </div>
+        <div>
+          <span className="muted" style={{ display: "block", fontSize: 12 }}>견적 요청일</span>
+          <span className="num" style={{ fontSize: 14 }}>{q.createdAt.toISOString().slice(0, 10)}</span>
+        </div>
+        <div>
+          <span className="muted" style={{ display: "block", fontSize: 12 }}>유효 기한</span>
+          <span className="num" style={{ fontSize: 14 }}>{q.validUntil ?? "검토 완료 후 결정"}</span>
+        </div>
+        {q.requestNote && (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <span className="muted" style={{ display: "block", fontSize: 12 }}>요청자 메모</span>
+            <div style={{ fontSize: 14, marginTop: 2 }}>{q.requestNote}</div>
+          </div>
+        )}
+        {q.adminNote && (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <span className="muted" style={{ display: "block", fontSize: 12 }}>관리자 메모</span>
+            <div style={{ fontSize: 14, marginTop: 2 }}>{q.adminNote}</div>
+          </div>
+        )}
+      </div>
+
       <table className="table">
         <thead>
           <tr>
-            <th>SKU</th>
+            <th style={{ width: 140 }}>SKU</th>
             <th>품명</th>
-            <th>수량</th>
-            <th>단가</th>
-            <th>공급가</th>
-            <th>부가세</th>
+            <th style={{ width: 100 }}>수량</th>
+            <th style={{ width: 120 }}>확정 단가</th>
+            <th style={{ width: 130 }}>공급가액</th>
+            <th style={{ width: 110 }}>부가세</th>
           </tr>
         </thead>
         <tbody>
@@ -63,21 +94,63 @@ export default async function QuoteDetailPage({
               <td className="num">
                 {i.qty} {i.unit}
               </td>
-              <td className="num">{fmt(i.unitPrice)}</td>
-              <td className="num">{fmt(i.supplyAmount)}</td>
-              <td className="num">{fmt(i.vatAmount)}</td>
+              <td className="num">{fmt(i.unitPrice)}원</td>
+              <td className="num">{fmt(i.supplyAmount)}원</td>
+              <td className="num">{fmt(i.vatAmount)}원</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="order-summary">
-        <span className="muted">
-          공급가 {fmt(q.supplyTotal)} + 부가세 {fmt(q.vatTotal + q.shippingVat)} + 배송비{" "}
-          {fmt(q.shippingFee ?? 0)}
-          {q.shippingFeeReason ? ` (${q.shippingFeeReason})` : ""}
-        </span>
-        <strong className="num">합계 {fmt(q.grandTotal)}원</strong>
-        {q.status === "ISSUED" && <ConvertButton quoteId={q.id} />}
+
+      <div
+        className="card"
+        style={{
+          marginTop: 24,
+          display: "flex",
+          flexDirection: "column",
+          gap: 14,
+          maxWidth: 480,
+          marginLeft: "auto",
+        }}
+      >
+        <div style={{ fontSize: 15, fontWeight: 700, borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
+          견적 금액 합계
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+          <span className="muted">공급가액 합계</span>
+          <strong className="num">{fmt(q.supplyTotal)}원</strong>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+          <span className="muted">부가가치세</span>
+          <strong className="num">{fmt(q.vatTotal + q.shippingVat)}원</strong>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+          <span className="muted">
+            배송비 {q.shippingFeeReason ? `(${q.shippingFeeReason})` : ""}
+          </span>
+          <strong className="num">{fmt(q.shippingFee ?? 0)}원</strong>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            fontSize: 18,
+            fontWeight: 700,
+            borderTop: "2px solid var(--line)",
+            paddingTop: 12,
+            color: "var(--ink)",
+          }}
+        >
+          <span>견적 총액</span>
+          <span className="num" style={{ color: "var(--accent)" }}>
+            {fmt(q.grandTotal)}원
+          </span>
+        </div>
+        {q.status === "ISSUED" && (
+          <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+            <ConvertButton quoteId={q.id} />
+          </div>
+        )}
       </div>
     </main>
   );
