@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { quotes, quoteItems, accounts } from "@/db/schema";
 import { requireRole } from "@/lib/rbac";
+import { formatKSTDateTime } from "@/lib/format-date";
 import { PageHeader, StatusBadge } from "@/components/ui";
 import IssueForm from "./issue-form";
 
@@ -27,7 +28,7 @@ export default async function AdminQuoteEditPage({
     <main className="wrap wide">
       <PageHeader
         title={`견적 작성 — ${q.quoteNo}`}
-        sub={`${acc?.name ?? ""} · 요청 ${q.createdAt.toISOString().slice(0, 10)}`}
+        sub={`${acc?.name ?? ""} · 요청일: ${formatKSTDateTime(q.createdAt)} (KST)`}
         actions={<StatusBadge status={q.status} />}
       />
       {q.requestNote && <p className="muted">요청 메모: {q.requestNote}</p>}

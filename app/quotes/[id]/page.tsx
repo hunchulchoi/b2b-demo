@@ -40,6 +40,7 @@ export default async function QuoteDetailPage({
   const isRequested = q.status === "REQUESTED";
   const isConverted = q.status === "CONVERTED";
   const isTerminated = ["EXPIRED", "REJECTED", "CANCELLED"].includes(q.status);
+  const hasConfirmedPrice = isIssued || isConverted || q.issuedAt != null;
 
   return (
     <main className="wrap wide">
@@ -110,8 +111,8 @@ export default async function QuoteDetailPage({
               <th style={{ width: 140 }}>SKU</th>
               <th>품명</th>
               <th style={{ width: 100 }}>수량</th>
-              <th style={{ width: 130 }}>{isRequested ? "요청 시점 단가" : "확정 단가"}</th>
-              <th style={{ width: 130 }}>{isRequested ? "예상 공급가" : "공급가액"}</th>
+              <th style={{ width: 130 }}>{hasConfirmedPrice ? "확정 단가" : "요청 시점 단가"}</th>
+              <th style={{ width: 130 }}>{hasConfirmedPrice ? "공급가액" : "예상 공급가"}</th>
               <th style={{ width: 110 }}>부가세</th>
             </tr>
           </thead>
@@ -144,10 +145,10 @@ export default async function QuoteDetailPage({
         }}
       >
         <div style={{ fontSize: 15, fontWeight: 700, borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
-          {isRequested ? "견적 예상 금액 (검토중)" : "견적 확정 금액 합계"}
+          {hasConfirmedPrice ? "견적 확정 금액 합계" : isRequested ? "견적 예상 금액 (검토중)" : "견적 요청 금액"}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-          <span className="muted">{isRequested ? "예상 공급가액" : "공급가액 합계"}</span>
+          <span className="muted">{hasConfirmedPrice ? "공급가액 합계" : "예상 공급가액"}</span>
           <strong className="num">{fmt(q.supplyTotal)}원</strong>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
@@ -171,7 +172,7 @@ export default async function QuoteDetailPage({
             color: "var(--ink)",
           }}
         >
-          <span>{isRequested ? "예상 총액" : "견적 총액"}</span>
+          <span>{hasConfirmedPrice ? "견적 총액 (확정)" : isRequested ? "예상 총액" : "견적 총액"}</span>
           <span className="num" style={{ color: "var(--accent)" }}>
             {fmt(q.grandTotal)}원
           </span>

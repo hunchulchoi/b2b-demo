@@ -53,32 +53,34 @@ export default async function ProductsPage({
       {rows.length === 0 ? (
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>품명</th>
-              <th>단위</th>
-              <th>단가(공급가)</th>
-              <th>MOQ</th>
-              <th>포장배수</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => (
-              <tr key={p.id}>
-                <td className="num">{p.sku}</td>
-                <td>{p.name}</td>
-                <td>{p.unit}</td>
-                <td>
-                  <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />
-                </td>
-                <td className="num">{p.moq}</td>
-                <td className="num">{p.orderMultiple}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>품명</th>
+                <th>단위</th>
+                <th>단가(공급가)</th>
+                <th>MOQ</th>
+                <th>포장배수</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.id}>
+                  <td className="num">{p.sku}</td>
+                  <td>{p.name}</td>
+                  <td>{p.unit}</td>
+                  <td>
+                    <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />
+                  </td>
+                  <td className="num">{p.moq}</td>
+                  <td className="num">{p.orderMultiple}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {!viewer.memberId && (
         <p className="muted" style={{ marginTop: 16 }}>

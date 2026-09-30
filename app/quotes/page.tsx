@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createDb } from "@/db";
 import { quotes } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
+import { formatKSTDate } from "@/lib/format-date";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -32,34 +33,36 @@ export default async function QuotesPage() {
       {rows.length === 0 ? (
         <EmptyState message="견적 요청 내역이 없습니다" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>견적번호</th>
-              <th>상태</th>
-              <th>유효기간</th>
-              <th>합계</th>
-              <th>요청일</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((q) => (
-              <tr key={q.id}>
-                <td>
-                  <Link href={`/quotes/${q.id}`} className="num">
-                    {q.quoteNo}
-                  </Link>
-                </td>
-                <td>
-                  <StatusBadge status={q.status} label={LABEL[q.status]} />
-                </td>
-                <td className="num">{q.validUntil ?? "-"}</td>
-                <td className="num">{q.status === "REQUESTED" ? "-" : `${fmt(q.grandTotal)}원`}</td>
-                <td className="muted">{q.createdAt.toISOString().slice(0, 10)}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>견적번호</th>
+                <th>상태</th>
+                <th>유효기간</th>
+                <th>합계</th>
+                <th>요청일 (KST)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((q) => (
+                <tr key={q.id}>
+                  <td>
+                    <Link href={`/quotes/${q.id}`} className="num">
+                      {q.quoteNo}
+                    </Link>
+                  </td>
+                  <td>
+                    <StatusBadge status={q.status} label={LABEL[q.status]} />
+                  </td>
+                  <td className="num">{q.validUntil ?? "-"}</td>
+                  <td className="num">{q.status === "REQUESTED" ? "-" : `${fmt(q.grandTotal)}원`}</td>
+                  <td className="muted">{formatKSTDate(q.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );

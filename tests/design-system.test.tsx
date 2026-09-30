@@ -9,6 +9,12 @@ vi.mock("@/lib/session", () => ({
   requireAdmin: vi.fn(async () => ({ id: "admin-1", role: "SUPER_ADMIN", name: "관리자" })),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+}));
+
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf-8");
 
 describe("Design.md 및 B2B 벤치마킹 디자인 시스템 검증", () => {
@@ -142,8 +148,19 @@ describe("Design.md 및 B2B 벤치마킹 디자인 시스템 검증", () => {
       );
       // ACCOUNTANT has access to analytics, orders/payments, but NOT members or quotes
       expect(html).toContain("매출·미수금");
+      expect(html).toContain("주문 관리");
       expect(html).not.toContain("가입 승인 관리");
       expect(html).not.toContain("견적 요청 관리");
+    });
+
+    it("입력 필드 테두리는 Design.md §3 기준에 맞춰 ink-3 대비를 만족한다", () => {
+      expect(css).toMatch(/\.form input\s*\{[^}]*border:\s*1px\s+solid\s+var\(--ink-3\)/i);
+    });
+
+    it("회원가입 양식은 사업자등록증 첨부를 필수로 요구한다 (신상마켓/위시켓 공고)", async () => {
+      const { default: SignupPage } = await import("@/app/signup/page");
+      const html = renderToStaticMarkup(<SignupPage />);
+      expect(html).toMatch(/<input[^>]*required[^>]*name="businessLicense"|<input[^>]*name="businessLicense"[^>]*required/);
     });
 
     it("한국 표준시(KST) 포맷터는 UTC 기준 시간 왜곡을 방지한다", async () => {

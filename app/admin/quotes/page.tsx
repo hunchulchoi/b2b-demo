@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createDb } from "@/db";
 import { quotes, accounts } from "@/db/schema";
 import { requireRole } from "@/lib/rbac";
+import { formatKSTDate } from "@/lib/format-date";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,13 @@ const LABEL: Record<string, string> = {
 export default async function AdminQuotesPage() {
   const admin = await requireRole("quotes");
   if (!admin) redirect("/login");
+
   const db = createDb();
   const rows = await db
-    .select({ q: quotes, company: accounts.name })
+    .select({
+      q: quotes,
+      company: accounts.name,
+    })
     .from(quotes)
     .leftJoin(accounts, eq(quotes.accountId, accounts.id))
     .orderBy(desc(quotes.createdAt));
@@ -33,38 +38,40 @@ export default async function AdminQuotesPage() {
       {rows.length === 0 ? (
         <EmptyState message="견적 요청이 없습니다" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>견적번호</th>
-              <th>거래처</th>
-              <th>상태</th>
-              <th>요청 합계</th>
-              <th>요청일</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ q, company }) => (
-              <tr key={q.id}>
-                <td className="num">{q.quoteNo}</td>
-                <td>{company}</td>
-                <td>
-                  <StatusBadge status={q.status} label={LABEL[q.status]} />
-                </td>
-                <td className="num">{fmt(q.grandTotal)}원</td>
-                <td className="muted">{q.createdAt.toISOString().slice(0, 10)}</td>
-                <td>
-                  {q.status === "REQUESTED" && (
-                    <Link className="btn sm" href={`/admin/quotes/${q.id}`}>
-                      견적 작성
-                    </Link>
-                  )}
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>견적번호</th>
+                <th>거래처</th>
+                <th>상태</th>
+                <th>요청 합계</th>
+                <th>요청일 (KST)</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(({ q, company }) => (
+                <tr key={q.id}>
+                  <td className="num">{q.quoteNo}</td>
+                  <td>{company}</td>
+                  <td>
+                    <StatusBadge status={q.status} label={LABEL[q.status]} />
+                  </td>
+                  <td className="num">{fmt(q.grandTotal)}원</td>
+                  <td className="muted">{formatKSTDate(q.createdAt)}</td>
+                  <td>
+                    {q.status === "REQUESTED" && (
+                      <Link className="btn sm" href={`/admin/quotes/${q.id}`}>
+                        견적 작성
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );

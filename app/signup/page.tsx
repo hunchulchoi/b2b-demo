@@ -51,7 +51,7 @@ export default function SignupPage() {
           대표자명 <input name="representative" required />
         </label>
         <label>
-          사업자등록증 <input name="businessLicense" type="file" accept="image/*,.pdf" />
+          사업자등록증 <input name="businessLicense" type="file" accept="image/*,.pdf" required />
         </label>
         <h2>담당자 계정</h2>
         <label>

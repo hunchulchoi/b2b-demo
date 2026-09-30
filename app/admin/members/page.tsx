@@ -42,40 +42,42 @@ export default async function AdminMembersPage() {
       {rows.length === 0 ? (
         <EmptyState message="회원이 없습니다" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>기업명</th>
-              <th>사업자번호</th>
-              <th>담당자</th>
-              <th>이메일</th>
-              <th>첨부</th>
-              <th>상태</th>
-              <th>처리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>{r.company ?? "-"}</td>
-                <td className="num">{r.businessNumber ?? "-"}</td>
-                <td>{r.name}</td>
-                <td>{r.email}</td>
-                <td className="num">{r.license ? "📎" : "-"}</td>
-                <td>
-                  <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />
-                </td>
-                <td>
-                  {r.status === "PENDING" && r.accountId ? (
-                    <DecisionButtons memberId={r.id} />
-                  ) : (
-                    "-"
-                  )}
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>기업명</th>
+                <th>사업자번호</th>
+                <th>담당자</th>
+                <th>이메일</th>
+                <th>첨부</th>
+                <th>상태</th>
+                <th>처리</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.company ?? "-"}</td>
+                  <td className="num">{r.businessNumber ?? "-"}</td>
+                  <td>{r.name}</td>
+                  <td>{r.email}</td>
+                  <td className="num">{r.license ? "📎" : "-"}</td>
+                  <td>
+                    <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />
+                  </td>
+                  <td>
+                    {r.status === "PENDING" && r.accountId ? (
+                      <DecisionButtons memberId={r.id} />
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createDb } from "@/db";
 import { orders } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
+import { formatKSTDateTime, formatKSTDate } from "@/lib/format-date";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -35,36 +36,38 @@ export default async function OrdersPage() {
       {rows.length === 0 ? (
         <EmptyState message="주문 내역이 없습니다" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>주문번호</th>
-              <th>상태</th>
-              <th>결제수단</th>
-              <th>합계</th>
-              <th>입금기한</th>
-              <th>주문일</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((o) => (
-              <tr key={o.id}>
-                <td>
-                  <Link href={`/orders/${o.id}`} className="num">
-                    {o.orderNo}
-                  </Link>
-                </td>
-                <td>
-                  <StatusBadge status={o.status} label={LABEL[o.status]} />
-                </td>
-                <td>{o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-")}</td>
-                <td className="num">{fmt(o.grandTotal)}원</td>
-                <td className="num">{o.paymentDueAt ? o.paymentDueAt.toISOString().slice(0, 16).replace("T", " ") : "-"}</td>
-                <td className="muted">{o.createdAt.toISOString().slice(0, 10)}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>주문번호</th>
+                <th>상태</th>
+                <th>결제수단</th>
+                <th>합계</th>
+                <th>입금기한 (KST)</th>
+                <th>주문일 (KST)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((o) => (
+                <tr key={o.id}>
+                  <td>
+                    <Link href={`/orders/${o.id}`} className="num">
+                      {o.orderNo}
+                    </Link>
+                  </td>
+                  <td>
+                    <StatusBadge status={o.status} label={LABEL[o.status]} />
+                  </td>
+                  <td>{o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-")}</td>
+                  <td className="num">{fmt(o.grandTotal)}원</td>
+                  <td className="num">{o.paymentDueAt ? formatKSTDateTime(o.paymentDueAt) : "-"}</td>
+                  <td className="muted">{formatKSTDate(o.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );
