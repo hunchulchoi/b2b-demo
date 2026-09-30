@@ -47,6 +47,23 @@ Portainer > Stacks > Add stack
 주의: `.env`의 `AWS_ENDPOINT=http://localhost:9000` 같은 localhost 값은
 로컬 개발용이다. 스택 변수에는 컨테이너 호스트명(`minio`, `postgres`, `opensearch-nori`)을 쓴다.
 
+## CD — 태그 push 시 자동 리빌드
+
+```
+git tag vX.Y.Z && git push origin vX.Y.Z
+  → Forgejo repo webhook (id 18, events=push, branch_filter=refs/tags/*)
+  → POST https://portainer.devfor.link/api/stacks/webhooks/7671a8d2-37ac-44fa-bca2-86c3d8fb17f7
+  → Portainer stack 21: git pull + build + redeploy
+```
+
+- 스택은 `refs/heads/main`을 추적 — 태그는 트리거일 뿐 배포 대상은 main HEAD.
+- `AutoUpdate.ForceUpdate=true` + `ForcePullImage=true` — 같은 커밋에 태그만 붙여도 항상 리빌드.
+- 커밋만 push하면 배포되지 않는다 — 커밋+태그 순서가 릴리스 표준 절차.
+- webhook URL의 uuid는 인증 없는 트리거 엔드포인트 — 외부 노출 금지.
+- 수동 재배포: Portainer UI → Stacks → b2b-demo → Pull and redeploy, 또는 webhook URL에 POST (204=수락).
+- 주의: Portainer `POST /api/stacks/{id}/git`은 body의 `env`를 통째로 교체한다.
+  API로 git 설정 변경 시 기존 `Env`를 GET해 그대로 포함할 것.
+
 ## 로컬 검증 (컨테이너 실행 없이)
 
 ```bash
