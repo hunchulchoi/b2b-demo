@@ -54,3 +54,20 @@
 | **Agy CLI (`agy -p`)** | **승인 (APPROVED)** | 공고 요건 완벽 일치, 3-tier 반응형 및 WebP 79.4% 절감 우수, 이전 리뷰 F1(레이아웃 회귀 미감지) 해결 확인 |
 | **Codex (`codex exec`)** | **승인 (피드백 반영 완료)** | 1) 태블릿-모바일 경계 소수점 구간 캐스케이드 개선(`max-width: 960px` 계단식 전환 반영)<br/>2) CSS `display: grid` 정규식 검증 추가 |
 | **Agent (`agent -p`)** | **승인 (피드백 반영 완료)** | 1) 로그인 안전 타이머 언마운트 `clearTimeout` 클린업 반영<br/>2) a11y 속성(`aria-busy`, `role=alert`) 단위 테스트 검증 보강<br/>3) DB 연결 상태에 따른 테스트 투명성(`ctx.skip()`) 적용 |
+
+## 5. 커머스 데모 데이터 (`lib/demo-commerce.ts`, 2026-10-01)
+
+buyer 데모 계정에 장바구니·주문·견적 데모 데이터를 시드한다. 모두 실제 서비스 플로우(`addToCart` → `createOrderFromCart` / `submitQuoteFromCart` / `issueQuote` / `confirmBankTransfer` / `registerShipments`)를 경유해 불변 스냅샷·상태 이력·결제 레코드가 정상 생성된다.
+
+| 종류 | 키 | 내용 | 결과 상태 |
+|---|---|---|---|
+| 주문 | `demo-order-delivered` | 육각볼트 500 + OPP테이프 100 | 입금확인 → CJ대한통운 송장 → DELIVERED |
+| 주문 | `demo-order-shipped` | 골판지박스 200 + 라벨지 5 | 입금확인 → SHIPPED |
+| 주문 | `demo-order-pending` | 차단기 20 + CV케이블 50 | PAYMENT_PENDING (입금기한 48h) |
+| 견적 | `데모 견적 — 볼트·너트 정기 발주 단가 협의` | 볼트 1000 + 너트 2000 | ISSUED (관리자 5% 특가, 유효기간 14일) |
+| 견적 | `데모 견적 — 차단기·케이블 추가 소요 견적 요청` | 차단기 30 + 케이블 100 | REQUESTED |
+| 장바구니 | — | 골판지박스 150 + 너트 1000 | 잔여 품목 |
+
+- 멱등: 주문은 `idempotencyKey`, 견적은 `requestNote`, 장바구니는 상품 존재 여부로 중복 방지. `addToCart`는 수량 누적이므로 존재 시 스킵.
+- `scripts/seed.ts`에서 `seedCommerceDemo(db)` 호출. 상품 SKU 미시드 시 경고 후 스킵.
+- 테스트: `tests/demo-commerce.test.ts` 2건 — 생성 내용/상태 다양성/결제·라인 존재, 멱등성.
