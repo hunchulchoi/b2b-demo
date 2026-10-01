@@ -120,7 +120,21 @@ export async function seedSupportDemo(db: Db) {
     const dup = await db.query.inquiries.findFirst({
       where: and(eq(inquiries.memberId, buyerMember.id), eq(inquiries.title, q.title)),
     });
-    if (dup) continue;
+    if (dup) {
+      // 답변 저장 전 중단된 시드 복구 — OPEN 상태로 남은 ANSWERED 데모를 다시 답변 처리
+      if (q.status === "ANSWERED" && q.answer && dup.status === "OPEN") {
+        await db
+          .update(inquiries)
+          .set({
+            status: "ANSWERED",
+            answer: q.answer,
+            answeredBy: admin?.id ?? null,
+            answeredAt: new Date(),
+          })
+          .where(eq(inquiries.id, dup.id));
+      }
+      continue;
+    }
     const created = await createInquiry(db, buyerMember.id, buyerMember.accountId, {
       title: q.title,
       body: q.body,

@@ -3,9 +3,11 @@ import { desc, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { notices, faqs, inquiries } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
+import { canOrder } from "@/lib/access";
 import { formatKSTDate } from "@/lib/format-date";
 import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
 import InquiryForm from "./inquiry-form";
+import SupportTabs from "./support-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,7 @@ export default async function SupportPage({
 
   const db = createDb();
   const viewer = await currentViewer();
-  const canInquire = !!(viewer.memberId && viewer.accountId);
+  const canInquire = canOrder(viewer);
 
   const [noticeRows, faqRows, myInquiries] = await Promise.all([
     active === "notice"
@@ -51,21 +53,7 @@ export default async function SupportPage({
     <main className="wrap">
       <PageHeader title="고객센터" sub="공지사항, 자주 묻는 질문(FAQ) 및 1:1 거래처 지원" />
 
-      <div className="tabs" role="tablist" aria-label="고객센터 메뉴">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={`/support?tab=${t.key}`}
-            role="tab"
-            id={`tab-${t.key}`}
-            aria-selected={active === t.key}
-            aria-controls={`panel-${t.key}`}
-            className="tab"
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
+      <SupportTabs tabs={TABS} active={active} />
 
       <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
         {active === "notice" &&
@@ -78,8 +66,15 @@ export default async function SupportPage({
                   {noticeRows.map((n) => (
                     <tr key={n.id}>
                       <td>
-                        {n.isPinned ? <StatusBadge status="PINNED" label="고정" /> : null}{" "}
-                        {n.title}
+                        <details>
+                          <summary>
+                            {n.isPinned ? <StatusBadge status="PINNED" label="고정" /> : null}{" "}
+                            {n.title}
+                          </summary>
+                          <p className="muted" style={{ margin: "8px 0 0" }}>
+                            {n.body}
+                          </p>
+                        </details>
                       </td>
                       <td className="muted" style={{ textAlign: "right" }}>
                         {formatKSTDate(n.createdAt)}
@@ -136,7 +131,14 @@ export default async function SupportPage({
                     <tbody>
                       {myInquiries.map((q) => (
                         <tr key={q.id}>
-                          <td>{q.title}</td>
+                          <td>
+                            <details>
+                              <summary>{q.title}</summary>
+                              <p className="muted" style={{ margin: "4px 0 0" }}>
+                                {q.body}
+                              </p>
+                            </details>
+                          </td>
                           <td>
                             <StatusBadge
                               status={q.status}

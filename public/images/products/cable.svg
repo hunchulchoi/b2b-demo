@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">산업용 전선 케이블</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="114" cy="148" rx="72" ry="10" fill="#dce4ec"/>
+<g fill="none" stroke-linecap="round">
+<ellipse cx="104" cy="94" rx="58" ry="43" stroke="#1e293b" stroke-width="13"/>
+<ellipse cx="104" cy="94" rx="43" ry="30" stroke="#334155" stroke-width="12"/>
+<ellipse cx="104" cy="94" rx="27" ry="17" stroke="#475569" stroke-width="11"/>
+<path d="M157 109c20 2 30-7 30-25V55" stroke="#1e293b" stroke-width="13"/>
+<path d="M187 56V38" stroke="#94a3b8" stroke-width="10"/>
+<path d="M183 38V25" stroke="#2563eb" stroke-width="4"/>
+<path d="M191 38V25" stroke="#dc2626" stroke-width="4"/>
+<path d="M183 25v-7m8 7v-7" stroke="#d99b48" stroke-width="3"/>
+<path d="M49 88c5-19 19-29 36-32" stroke="#64748b" stroke-width="3"/>
+</g>
+<path d="m90 49 16-1 3 91-16-1z" fill="#d7a85b" stroke="#b98738" stroke-width="2"/>
+<path d="M95 58h10m-9 69h10" stroke="#f4d7a6" stroke-width="2"/>
+</svg>

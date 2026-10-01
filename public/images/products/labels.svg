@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">바코드 라벨 롤</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="117" cy="147" rx="78" ry="10" fill="#dce4ec"/>
+<path d="M48 67v51c0 15 21 27 47 27s47-12 47-27V67z" fill="#dbe4ec" stroke="#94a3b8" stroke-width="2"/>
+<ellipse cx="95" cy="67" rx="47" ry="27" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+<ellipse cx="95" cy="67" rx="18" ry="11" fill="#a1b0c1"/>
+<ellipse cx="95" cy="69" rx="12" ry="6" fill="#475569"/>
+<path d="M141 77h53v64h-65c-14 0-24-8-24-20 0-13 15-17 36-17z" fill="#fff" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+<rect x="150" y="85" width="35" height="18" rx="2" fill="#f1f5f9" stroke="#cbd5e1"/>
+<rect x="143" y="113" width="42" height="20" rx="2" fill="#f1f5f9" stroke="#cbd5e1"/>
+<path d="M155 89v10m4-10v10m5-10v10m3-10v10m6-10v10m5-10v10m-30 18v12m4-12v12m6-12v12m3-12v12m5-12v12m6-12v12m4-12v12" stroke="#334155" stroke-width="2"/>
+<path d="M58 101c5 8 15 12 26 14" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+</svg>

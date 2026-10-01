@@ -7,6 +7,7 @@ import { resolvePrices } from "@/lib/pricing-batch";
 import { searchProducts } from "@/lib/search";
 import { PageHeader, PriceText, EmptyState } from "@/components/ui";
 import Link from "next/link";
+import { getProductImage } from "@/lib/product-images";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,22 @@ export default async function ProductsPage({
               {rows.map((p) => (
                 <tr key={p.id}>
                   <td className="num">{p.sku}</td>
-                  <td>{p.name}</td>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                      <img
+                        src={getProductImage(p.sku)}
+                        alt={`${p.name} 데모 이미지`}
+                        width={96}
+                        height={72}
+                        loading="lazy"
+                        style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
+                      />
+                      <div>
+                        <div>{p.name}</div>
+                        <span className="muted" style={{ fontSize: 12 }}>데모 이미지</span>
+                      </div>
+                    </div>
+                  </td>
                   <td>{p.unit}</td>
                   <td>
                     <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />

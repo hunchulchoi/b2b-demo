@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { accounts, faqs, inquiries, members, notices } from "@/db/schema";
@@ -7,6 +8,7 @@ import { hashPassword } from "@/lib/auth";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { getSession } from "@/lib/session";
 import SupportPage from "@/app/support/page";
+import { POST as postInquiry } from "@/app/api/inquiries/route";
 import {
   seedSupportDemo,
   SUPPORT_NOTICES,
@@ -26,12 +28,58 @@ vi.mock("next/navigation", () => ({
 }));
 
 const db = createDb();
+const uniq = () => Math.random().toString(36).slice(2, 8);
 
 const render = async (tab?: string) =>
   renderToStaticMarkup(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (SupportPage as any)({ searchParams: Promise.resolve({ tab }) }),
   );
+
+function sessionOf(member: {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  status: string;
+  accountId: string | null;
+}) {
+  return {
+    id: member.id,
+    email: member.email,
+    name: member.name,
+    role: member.role,
+    status: member.status,
+    accountId: member.accountId,
+    accountName: "테스트상사",
+    accountStatus: "APPROVED",
+  };
+}
+
+async function makeMember(status: "APPROVED" | "PENDING" = "APPROVED") {
+  const u = uniq();
+  const [acc] = await db
+    .insert(accounts)
+    .values({
+      name: `탭테스트사-${u}`,
+      businessNumber: String(Math.floor(Math.random() * 9e9) + 1e9),
+      representative: "대표",
+      status: "APPROVED",
+    })
+    .returning();
+  const [mem] = await db
+    .insert(members)
+    .values({
+      accountId: acc.id,
+      email: `tab-${u}@test.com`,
+      passwordHash: hashPassword("password123"),
+      name: "담당",
+      role: "BUYER",
+      status,
+    })
+    .returning();
+  return { acc, mem };
+}
 
 describe("고객센터 탭 UI", () => {
   it("공지사항/자주 묻는 질문/1:1 문의 3개 탭이 tablist로 렌더링된다", async () => {
@@ -55,27 +103,64 @@ describe("고객센터 탭 UI", () => {
     expect((html.match(/aria-selected="true"/g) ?? []).length).toBe(1);
   });
 
-  it("?tab=faq 이면 FAQ 패널만 렌더링된다", async () => {
+  it("공지사항 탭은 제목과 본문을 함께 보여준다", async () => {
+    const u = uniq();
+    await db
+      .insert(notices)
+      .values({ title: `탭공지-${u}`, body: `본문마커-${u}`, isPinned: true });
+    const html = await render("notice");
+    expect(html).toContain(`탭공지-${u}`);
+    expect(html).toContain(`본문마커-${u}`);
+  });
+
+  it("?tab=faq 이면 FAQ 패널에 질문과 답변이 렌더링된다", async () => {
+    const u = uniq();
+    await db.insert(faqs).values({
+      category: "테스트",
+      question: `탭질문-${u}?`,
+      answer: `답변마커-${u}`,
+    });
     const html = await render("faq");
     expect(html).toContain('id="panel-faq"');
     expect(html).not.toContain('id="panel-notice"');
     expect(html).not.toContain('id="panel-inquiry"');
+    expect(html).toContain(`탭질문-${u}?`);
+    expect(html).toContain(`답변마커-${u}`);
   });
 
-  it("로그인 회원은 ?tab=inquiry 에서 문의 폼과 내 문의 목록을 본다", async () => {
-    vi.mocked(getSession).mockResolvedValueOnce({
-      id: "00000000-0000-0000-0000-0000000000b1",
-      email: "buyer@b2b.demo",
-      name: "구매자",
-      role: "BUYER",
-      status: "APPROVED",
-      accountId: "00000000-0000-0000-0000-0000000000a1",
-      accountName: "(주)데모상사",
-      accountStatus: "APPROVED",
-    });
+  it("로그인 회원은 ?tab=inquiry 에서 문의 폼과 본인 문의 목록만 본다", async () => {
+    const { acc, mem } = await makeMember();
+    const { acc: otherAcc, mem: otherMem } = await makeMember();
+    const u = uniq();
+    await db.insert(inquiries).values([
+      {
+        accountId: acc.id,
+        memberId: mem.id,
+        title: `내문의-${u}`,
+        body: `내본문-${u}`,
+      },
+      {
+        accountId: otherAcc.id,
+        memberId: otherMem.id,
+        title: `타사문의-${u}`,
+        body: `타사본문-${u}`,
+      },
+    ]);
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
     const html = await render("inquiry");
     expect(html).toContain('id="panel-inquiry"');
     expect(html).toContain("문의 등록");
+    expect(html).toContain(`내문의-${u}`);
+    expect(html).toContain(`내본문-${u}`);
+    expect(html).not.toContain(`타사문의-${u}`);
+  });
+
+  it("미승인(PENDING) 회원의 1:1 문의 탭은 폼 대신 안내를 보여준다", async () => {
+    const { mem } = await makeMember("PENDING");
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
+    const html = await render("inquiry");
+    expect(html).toContain('id="panel-inquiry"');
+    expect(html).not.toContain("문의 등록");
   });
 
   it("비로그인 사용자의 1:1 문의 탭은 로그인 안내를 보여준다", async () => {
@@ -88,6 +173,19 @@ describe("고객센터 탭 UI", () => {
   it("알 수 없는 tab 값은 공지사항으로 폴백한다", async () => {
     const html = await render("bogus");
     expect(html).toContain('id="panel-notice"');
+  });
+});
+
+describe("POST /api/inquiries 가드", () => {
+  it("미승인 회원의 문의 등록은 403", async () => {
+    const { mem } = await makeMember("PENDING");
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
+    const req = new NextRequest("http://localhost/api/inquiries", {
+      method: "POST",
+      body: JSON.stringify({ title: "문의", body: "내용" }),
+    });
+    const res = await postInquiry(req);
+    expect(res.status).toBe(403);
   });
 });
 
@@ -151,6 +249,26 @@ describe("고객센터 데모 시드 (seedSupportDemo)", () => {
     const statuses = SUPPORT_INQUIRIES.map((q) => q.status);
     expect(statuses).toContain("ANSWERED");
     expect(statuses).toContain("OPEN");
+  });
+
+  it("답변 저장 전 중단된 시드를 재실행하면 ANSWERED로 복구된다", async () => {
+    const target = SUPPORT_INQUIRIES.find((q) => q.status === "ANSWERED")!;
+    const broken = await db
+      .update(inquiries)
+      .set({ status: "OPEN", answer: null, answeredAt: null, answeredBy: null })
+      .where(
+        and(eq(inquiries.memberId, buyerMemberId), eq(inquiries.title, target.title)),
+      )
+      .returning();
+    expect(broken.length).toBe(1);
+
+    await seedSupportDemo(db);
+
+    const healed = await db.query.inquiries.findFirst({
+      where: and(eq(inquiries.memberId, buyerMemberId), eq(inquiries.title, target.title)),
+    });
+    expect(healed!.status).toBe("ANSWERED");
+    expect(healed!.answer).toBe(target.answer);
   });
 
   it("재실행해도 중복되지 않는다 (멱등)", async () => {

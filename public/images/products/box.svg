@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">골판지 포장 상자</title>
+<rect width="240" height="180" rx="16" fill="#fbf8f3"/>
+<ellipse cx="120" cy="149" rx="74" ry="10" fill="#e8dfd2"/>
+<path d="m51 63 67-28 72 28v68l-67 27-72-27z" fill="#d8a361" stroke="#b77b3e" stroke-width="2" stroke-linejoin="round"/>
+<path d="m51 63 67-28 72 28-67 28z" fill="#f2ce96" stroke="#b77b3e" stroke-width="2" stroke-linejoin="round"/>
+<path d="M123 91v67l67-27V63z" fill="#c18b4f" stroke="#b77b3e" stroke-width="2"/>
+<path d="m82 50 72 28 15-6-72-28z" fill="#f9e4b8"/>
+<path d="M154 78v26l15-6V72z" fill="#e5bf80"/>
+<path d="m70 97 31 12v23l-31-12z" fill="#fff8ec"/>
+<path d="m76 106 19 7m-19-1 13 5" stroke="#c5a47d" stroke-width="2"/>
+<path d="M139 133v-14m-4 5 4-5 4 2m9 8v-14m-4 5 4-5 4 2" fill="none" stroke="#75502d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

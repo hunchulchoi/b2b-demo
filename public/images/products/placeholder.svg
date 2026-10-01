@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">상품 이미지 준비 중</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="120" cy="145" rx="60" ry="9" fill="#dce4ec"/>
+<rect x="64" y="35" width="112" height="106" rx="16" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+<path d="m88 77 32-14 32 14v35l-32 15-32-15z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+<path d="m88 77 32 15 32-15m-32 15v35m-16-57 32 15v14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="168" cy="42" r="14" fill="#e0e7ff"/>
+<path d="M162 42h12m-6-6v12" stroke="#818cf8" stroke-width="2" stroke-linecap="round"/>
+</svg>

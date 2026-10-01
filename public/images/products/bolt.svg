@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">육각 머리 볼트</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="122" cy="146" rx="72" ry="10" fill="#dce4ec"/>
+<g transform="rotate(-28 120 90)" stroke="#64748b" stroke-width="2" stroke-linejoin="round">
+<path d="M83 74h111v32H83z" fill="#cbd5e1"/>
+<path d="M88 76h102v8H88z" fill="#edf2f7" stroke="none"/>
+<path d="M104 75v30m12-30v30m12-30v30m12-30v30m12-30v30m12-30v30m12-30v30m12-30v30" stroke="#94a3b8"/>
+<path d="m45 64 23-14 26 14v50l-26 15-23-15z" fill="#94a3b8"/>
+<path d="m45 64 23-14 26 14-26 15z" fill="#e2e8f0"/>
+<path d="M68 79v50l26-15V64z" fill="#a8b7c9"/>
+<path d="m54 64 14-8 16 8-16 9z" fill="#f8fafc" stroke="none"/>
+</g>
+</svg>

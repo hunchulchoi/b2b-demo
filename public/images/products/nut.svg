@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">육각 너트</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="120" cy="145" rx="65" ry="10" fill="#dce4ec"/>
+<path d="m57 73 32-27h62l32 27v40l-32 28H89l-32-28z" fill="#94a3b8" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+<path d="m57 73 32-27h62l32 27-32 28H89z" fill="#e2e8f0" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+<path d="M89 101v40h62v-40" fill="#b6c3d2" stroke="#64748b" stroke-width="2"/>
+<ellipse cx="120" cy="74" rx="30" ry="20" fill="#64748b"/>
+<ellipse cx="120" cy="78" rx="24" ry="14" fill="#334155"/>
+<path d="M97 75q23 14 46 0m-45 6q22 13 44 0m-40 6q18 9 36 0" fill="none" stroke="#a8b7c9" stroke-width="2"/>
+<path d="m65 73 26-21h58" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+</svg>

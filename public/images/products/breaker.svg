@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img" aria-labelledby="title">
+<title id="title">배선용 차단기</title>
+<rect width="240" height="180" rx="16" fill="#f5f8fc"/>
+<ellipse cx="122" cy="148" rx="55" ry="9" fill="#dce4ec"/>
+<path d="m77 37 15-9h66l13 9v104l-13 8H92l-15-8z" fill="#d9e1e8" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+<path d="M92 37h66v112H92z" fill="#f8fafc" stroke="#a8b7c9" stroke-width="2"/>
+<path d="M158 37h13v104l-13 8z" fill="#b8c5d2"/>
+<rect x="102" y="61" width="45" height="50" rx="4" fill="#334155"/>
+<rect x="109" y="67" width="31" height="22" rx="3" fill="#2563eb"/>
+<path d="M113 72h23" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+<circle cx="110" cy="47" r="5" fill="#94a3b8"/><circle cx="141" cy="47" r="5" fill="#94a3b8"/>
+<circle cx="110" cy="131" r="5" fill="#94a3b8"/><circle cx="141" cy="131" r="5" fill="#94a3b8"/>
+<path d="M107 47h6m25 0h6m-37 84h6m25 0h6" stroke="#475569" stroke-width="2"/>
+<rect x="103" y="117" width="24" height="4" rx="2" fill="#cbd5e1"/>
+<circle cx="140" cy="119" r="3" fill="#22c55e"/>
+</svg>
