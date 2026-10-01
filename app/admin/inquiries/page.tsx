@@ -26,7 +26,6 @@ export default async function AdminInquiriesPage() {
         <EmptyState message="문의가 없습니다" />
       ) : (
         <DataGrid
-          min={320}
           cols={["거래처", "제목", "상태", "내용/답변", null]}
           rows={rows.map(({ q, company }) => ({
             key: q.id,

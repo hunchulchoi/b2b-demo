@@ -13,6 +13,7 @@
     "test:chrome": "node scripts/check-site-chrome.mjs"
   },
   "dependencies": {
+    "@tanstack/react-table": "^8.21.3",
     "drizzle-orm": "^0.45.2",
     "next": "15.5.25",
     "postgres": "^3.4.9",

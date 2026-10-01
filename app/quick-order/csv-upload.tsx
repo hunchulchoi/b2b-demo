@@ -55,7 +55,6 @@ export default function CsvUpload() {
       {errors.length > 0 && (
         <div style={{ marginTop: 12 }}>
           <DataGrid
-            min={220}
             cols={["행", "SKU", "수량", "사유"]}
             rows={errors.map((e) => ({
               key: String(e.rowNo),

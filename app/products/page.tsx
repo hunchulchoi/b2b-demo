@@ -5,7 +5,8 @@ import { currentViewer } from "@/lib/viewer";
 import { canViewPrices } from "@/lib/access";
 import { resolvePrices } from "@/lib/pricing-batch";
 import { searchProducts } from "@/lib/search";
-import { PageHeader, PriceText, EmptyState, DataGrid } from "@/components/ui";
+import { PageHeader, PriceText, EmptyState, DataGrid, Highlight } from "@/components/ui";
+import SearchBox from "@/components/search-box";
 import Link from "next/link";
 import { getProductImage } from "@/lib/product-images";
 
@@ -47,10 +48,7 @@ export default async function ProductsPage({
   return (
     <main className="wrap wide">
       <PageHeader title="상품 목록" sub={showPrice ? undefined : "단가는 승인된 거래처에만 공개됩니다"} />
-      <form method="get" className="search-bar">
-        <input name="q" defaultValue={q} placeholder="품명·SKU·카테고리 검색" />
-        <button className="btn sm">검색</button>
-      </form>
+      <SearchBox defaultValue={q} />
       {rows.length === 0 ? (
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
@@ -59,7 +57,9 @@ export default async function ProductsPage({
           rows={rows.map((p) => ({
             key: p.id,
             cells: [
-              <span className="num">{p.sku}</span>,
+              <span className="num">
+                <Highlight text={p.sku} query={q} />
+              </span>,
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <img
                   src={getProductImage(p.sku)}
@@ -70,7 +70,9 @@ export default async function ProductsPage({
                   style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
                 />
                 <span>
-                  <span style={{ display: "block" }}>{p.name}</span>
+                  <span style={{ display: "block" }}>
+                    <Highlight text={p.name} query={q} />
+                  </span>
                   <span className="muted" style={{ fontSize: 12 }}>데모 이미지</span>
                 </span>
               </span>,

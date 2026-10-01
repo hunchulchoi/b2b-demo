@@ -39,7 +39,6 @@ export default async function AdminQuotesPage() {
         <EmptyState message="견적 요청이 없습니다" />
       ) : (
         <DataGrid
-          min={320}
           cols={["견적번호", "거래처", "상태", "요청 합계", "요청일 (KST)", null]}
           rows={rows.map(({ q, company }) => ({
             key: q.id,

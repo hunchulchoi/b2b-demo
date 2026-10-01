@@ -35,73 +35,87 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
-describe("DataGrid 컴포넌트", () => {
-  it("카드 그리드 마크업(.dgrid/.dgrid-card/.dgrid-field)을 렌더링한다", () => {
+describe("DataGrid (TanStack 데이터 그리드)", () => {
+  it("role=grid/row/columnheader/gridcell 마크업을 렌더링한다", () => {
     const html = renderToStaticMarkup(
       <DataGrid
-        cols={["이름", "수량", "금액"]}
+        cols={["이름", "수량"]}
+        rows={[{ key: "r1", cells: ["볼트", "100 EA"] }]}
+      />,
+    );
+    expect(html).toContain('role="grid"');
+    expect(html).toContain('role="columnheader"');
+    expect(html).toContain('role="row"');
+    expect(html).toContain('role="gridcell"');
+    expect(html).toContain("이름");
+    expect(html).toContain("볼트");
+  });
+
+  it("라벨이 있는 컬럼은 정렬 버튼을 렌더링한다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["이름", null]}
+        rows={[{ key: "r", cells: ["볼트", "액션"] }]}
+      />,
+    );
+    expect(html).toContain('class="dtgrid-sort"');
+    // 라벨 없는 액션 열은 정렬 버튼 없음
+    expect((html.match(/class="dtgrid-sort"/g) ?? []).length).toBe(1);
+  });
+
+  it("defaultSort로 지정한 컬럼 기준 정렬된 행 순서를 렌더링한다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["품명", "금액"]}
+        defaultSort={{ col: 1, desc: true }}
         rows={[
-          { key: "r1", cells: ["볼트", "100 EA", "12,000원"] },
-          { key: "r2", cells: ["너트", "200 EA", "9,000원"] },
+          { key: "low", cells: ["너트", "9,000원"], sort: [null, 9000] },
+          { key: "high", cells: ["볼트", "12,000원"], sort: [null, 12000] },
         ]}
       />,
     );
-    expect(html).toContain('class="dgrid"');
-    expect((html.match(/dgrid-card/g) ?? []).length).toBe(2);
-    expect(html).toContain("이름");
-    expect(html).toContain("12,000원");
-    expect((html.match(/dgrid-label/g) ?? []).length).toBe(6);
+    expect(html.indexOf("12,000원")).toBeLessThan(html.indexOf("9,000원"));
+    expect(html.indexOf("볼트")).toBeLessThan(html.indexOf("너트"));
   });
 
-  it("list/listitem 역할과 dt/dd 시맨틱 마크업을 갖는다", () => {
-    const html = renderToStaticMarkup(
-      <DataGrid cols={["이름"]} rows={[{ key: "r", cells: ["볼트"] }]} />,
-    );
-    expect(html).toContain('role="list"');
-    expect(html).toContain('role="listitem"');
-    expect(html).toContain('<dt class="dgrid-label">');
-    expect(html).toContain('<dd class="dgrid-value">');
-  });
-
-  it("라벨·값 모두 없는 필드는 렌더링하지 않고, 라벨 있는 null 셀은 '-'를 표시한다", () => {
+  it("sort 값이 없으면 셀 문자열의 숫자를 자동 추출해 정렬한다", () => {
     const html = renderToStaticMarkup(
       <DataGrid
-        cols={["이름", "비고", null]}
-        rows={[{ key: "r", cells: ["볼트", null, null] }]}
+        cols={["금액"]}
+        defaultSort={{ col: 0, desc: true }}
+        rows={[
+          { key: "a", cells: ["1,000원"] },
+          { key: "b", cells: ["25,000원"] },
+          { key: "c", cells: ["300원"] },
+        ]}
       />,
     );
-    // 비고 필드는 '-'로 표시, 라벨 없는 null 액션 필드는 필드 자체 미렌더
-    expect((html.match(/dgrid-field/g) ?? []).length).toBe(2);
-    expect(html).toContain(">-</dd>");
-    expect(html).not.toContain(">-</dt>");
+    expect(html.indexOf("25,000원")).toBeLessThan(html.indexOf("1,000원"));
+    expect(html.indexOf("1,000원")).toBeLessThan(html.indexOf("300원"));
   });
 
-  it("숫자 0 셀은 '-'로 치환되지 않는다", () => {
+  it("라벨·값 모두 없는 셀은 빈 gridcell로 렌더링한다", () => {
     const html = renderToStaticMarkup(
-      <DataGrid cols={["수량"]} rows={[{ key: "r", cells: [0] }]} />,
+      <DataGrid
+        cols={["이름", null]}
+        rows={[{ key: "r", cells: ["볼트", null] }]}
+      />,
     );
-    expect(html).toContain(">0</dd>");
+    expect((html.match(/role="gridcell"/g) ?? []).length).toBe(2);
   });
 
   it("rows가 비어 있으면 EmptyState를 렌더링한다", () => {
     const html = renderToStaticMarkup(<DataGrid cols={["이름"]} rows={[]} />);
     expect(html).toContain('class="empty"');
-    expect(html).not.toContain('class="dgrid"');
+    expect(html).not.toContain('role="grid"');
   });
 
   it("error 행은 row-error 클래스와 aria-invalid를 갖는다", () => {
     const html = renderToStaticMarkup(
       <DataGrid cols={["SKU"]} rows={[{ key: "e", cells: ["BAD"], error: true }]} />,
     );
-    expect(html).toContain("dgrid-card row-error");
+    expect(html).toContain("row-error");
     expect(html).toContain('aria-invalid="true"');
-  });
-
-  it("min prop이 카드 최소폭 스타일에 반영된다", () => {
-    const html = renderToStaticMarkup(
-      <DataGrid cols={["a"]} rows={[{ key: "r", cells: ["v"] }]} min={180} />,
-    );
-    expect(html).toContain("180px");
   });
 });
 
@@ -116,27 +130,26 @@ describe("테이블 → 그리드 전환", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("globals.css에 .dgrid 그리드 스타일이 정의되어 있다", () => {
+  it("globals.css에 .dtgrid 그리드 스타일이 정의되어 있다", () => {
     const css = readFileSync(join(appDir, "globals.css"), "utf-8");
-    expect(css).toMatch(/\.dgrid\s*\{[^}]*display:\s*grid/);
-    expect(css).toMatch(/\.dgrid-card/);
-    expect(css).toMatch(/\.dgrid-label/);
+    expect(css).toMatch(/\.dtgrid\s*\{/);
+    expect(css).toMatch(/\.dtgrid-th/);
+    expect(css).toMatch(/\.dtgrid-td/);
   });
 });
 
 describe("전환 페이지 렌더링 회귀", () => {
-  it("상품 목록은 DataGrid로 상품·단가 라벨을 렌더링한다", async () => {
+  it("상품 목록은 데이터 그리드로 상품·단가 헤더를 렌더링한다", async () => {
     const html = renderToStaticMarkup(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (ProductsPage as any)({ searchParams: Promise.resolve({}) }),
     );
-    expect(html).toContain('class="dgrid"');
-    expect(html).toContain("dgrid-card");
+    expect(html).toContain('role="grid"');
     expect(html).toContain("단가(공급가)");
     expect(html).not.toContain("<table");
   });
 
-  it("주문 내역은 주문 카드와 상세 링크를 보존한다", async () => {
+  it("주문 내역은 주문 행과 상세 링크를 보존한다", async () => {
     const u = uniq();
     const [acc] = await db
       .insert(accounts)
@@ -179,13 +192,13 @@ describe("전환 페이지 렌더링 회귀", () => {
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const html = renderToStaticMarkup(await (OrdersPage as any)());
-    expect(html).toContain('class="dgrid"');
+    expect(html).toContain('role="grid"');
     expect(html).toContain(orderNo);
     expect(html).toContain(`/orders/`);
     expect(html).not.toContain("<table");
   });
 
-  it("퀵오더 패드는 행별 수량 입력과 라벨을 보존한다", () => {
+  it("퀵오더 패드는 행별 수량 입력과 헤더를 보존한다", () => {
     const html = renderToStaticMarkup(
       <QuickOrderTable
         products={[
@@ -201,7 +214,7 @@ describe("전환 페이지 렌더링 회귀", () => {
         ]}
       />,
     );
-    expect(html).toContain('class="dgrid"');
+    expect(html).toContain('role="grid"');
     expect(html).toContain('aria-label="육각볼트 주문 수량"');
     expect(html).toContain("MOQ");
     expect(html).not.toContain("<table");

@@ -39,15 +39,19 @@ describe("Transactional Outbox 동기화 (M1-5)", () => {
 
   it("미색인 상태에서는 검색되지 않는다 — 동기화가 필요조건임을 확인", async () => {
     const tag = uniq();
-    await db.insert(products).values({
-      sku: `RAW-${tag}`,
-      name: `비동기원본 ${tag}`,
-      basePrice: 100,
-      moq: 1,
-      orderMultiple: 1,
-    });
+    const [p] = await db
+      .insert(products)
+      .values({
+        sku: `RAW-${tag}`,
+        name: `비동기원본 ${tag}`,
+        basePrice: 100,
+        moq: 1,
+        orderMultiple: 1,
+      })
+      .returning();
+    // 유사 이름의 색인된 상품이 유사도로 매칭될 수 있으므로 자기 상품 미포함을 검증
     const hits = await searchProducts(db, { query: `비동기원본 ${tag}` });
-    expect(hits.length).toBe(0);
+    expect(hits.some((h) => h.productId === p.id)).toBe(false);
   });
 
   it("DELETE 이벤트 drain 시 인덱스에서 제거된다", async () => {
@@ -57,7 +61,7 @@ describe("Transactional Outbox 동기화 (M1-5)", () => {
     await deleteProduct(db, p.id);
     await drainOutbox(db);
     const hits = await searchProducts(db, { query: `삭제대상 ${tag}` });
-    expect(hits.length).toBe(0);
+    expect(hits.some((h) => h.productId === p.id)).toBe(false);
   });
 
   it("drain은 발행된 이벤트를 재처리하지 않는다(멱등)", async () => {

@@ -68,50 +68,23 @@ export function EmptyState({ message }: { message: string }) {
   return <div className="empty">{message}</div>;
 }
 
-export interface DataGridRow {
-  key: string;
-  cells: ReactNode[];
-  error?: boolean;
+export { DataGrid } from "./data-grid";
+export type { DataGridRow } from "./data-grid";
+
+function escapeRegExp(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** 테이블 대체 카드 그리드 — 각 행을 라벨:값(dt/dd) 필드 카드로 렌더링 */
-export function DataGrid({
-  cols,
-  rows,
-  min = 300,
-  empty = "데이터가 없습니다",
-}: {
-  cols: (string | null)[];
-  rows: DataGridRow[];
-  min?: number;
-  empty?: string;
-}) {
-  if (rows.length === 0) return <EmptyState message={empty} />;
+/** 검색어 일치 구간을 <mark>로 감싸는 하이라이트 (대소문자 무시, 전체 매칭) */
+export function Highlight({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, "gi"));
+  if (parts.length === 1) return <>{text}</>;
   return (
-    <div
-      className="dgrid"
-      role="list"
-      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` }}
-    >
-      {rows.map((r) => (
-        <dl
-          key={r.key}
-          className={`dgrid-card${r.error ? " row-error" : ""}`}
-          role="listitem"
-          aria-invalid={r.error || undefined}
-        >
-          {r.cells.map((cell, j) => {
-            if (cell == null && !cols[j]) return null;
-            return (
-              <div className="dgrid-field" key={cols[j] ?? j}>
-                {cols[j] ? <dt className="dgrid-label">{cols[j]}</dt> : null}
-                <dd className="dgrid-value">{cell ?? "-"}</dd>
-              </div>
-            );
-          })}
-        </dl>
-      ))}
-    </div>
+    <>
+      {parts.map((p, i) => (i % 2 === 1 ? <mark key={i}>{p}</mark> : p))}
+    </>
   );
 }
 

@@ -73,7 +73,6 @@ export default function IssueForm({
   return (
     <>
       <DataGrid
-        min={280}
         cols={["SKU", "품명", "수량", "요청 단가", "확정 단가", "공급가"]}
         rows={items.map((i) => ({
           key: i.id,

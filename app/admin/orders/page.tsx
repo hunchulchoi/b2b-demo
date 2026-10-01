@@ -48,7 +48,6 @@ export default async function AdminOrdersPage() {
         <EmptyState message="주문이 없습니다" />
       ) : (
         <DataGrid
-          min={320}
           cols={["주문번호", "거래처", "상태", "결제수단", "합계", "입금기한 (KST)", null]}
           rows={rows.map(({ o, company }) => ({
             key: o.id,

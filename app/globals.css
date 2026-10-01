@@ -925,53 +925,80 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   }
 }
 
-/* ── 데이터 그리드 (테이블 대체 카드 그리드) ── */
-.dgrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-}
-.dgrid-card {
-  background: var(--card);
+/* ── 데이터 그리드 (TanStack 기반 div+ARIA grid) ── */
+.dtgrid-wrap {
+  overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
   box-shadow: var(--shadow);
-  margin: 0;
 }
-.dgrid-card dd {
-  margin: 0;
+.dtgrid {
+  min-width: 560px;
 }
-.dgrid-card.row-error {
-  background: var(--danger-soft);
-  border-color: var(--danger);
+.dtgrid-tr {
+  display: grid;
+  grid-template-columns: var(--dtgrid-cols);
 }
-.dgrid-field {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 14px;
-}
-.dgrid-label {
-  color: var(--ink-2);
+.dtgrid-th {
+  padding: 10px 14px;
   font-size: 12px;
   font-weight: 600;
-  flex-shrink: 0;
-  padding-top: 2px;
+  color: var(--ink-2);
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  background: #fafaf7;
+  white-space: nowrap;
 }
-.dgrid-value {
-  text-align: right;
+.dtgrid-head .dtgrid-th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+.dtgrid-head .dtgrid-th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+.dtgrid-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.dtgrid-sort:hover {
+  color: var(--accent);
+}
+.dtgrid-sort-icon {
+  font-size: 10px;
+  color: var(--ink-3);
+}
+.dtgrid-th[aria-sort="ascending"] .dtgrid-sort-icon,
+.dtgrid-th[aria-sort="descending"] .dtgrid-sort-icon {
+  color: var(--accent);
+}
+.dtgrid-td {
+  padding: 12px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
-.dgrid-value .btn-row {
-  justify-content: flex-end;
+.dtgrid-tbody .dtgrid-tr:last-child .dtgrid-td {
+  border-bottom: 0;
 }
-.dgrid input[type="number"] {
+.dtgrid-tbody .dtgrid-tr:hover .dtgrid-td {
+  background: #fbfbf9;
+}
+.dtgrid-tr.row-error .dtgrid-td {
+  background: var(--danger-soft);
+}
+.dtgrid input[type="number"] {
   width: 110px;
   border: 1px solid var(--ink-3);
   border-radius: var(--radius);
@@ -980,6 +1007,47 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   font-size: 13px;
   text-align: right;
   min-height: 36px;
+}
+
+/* ── 검색 자동완성·하이라이트 ── */
+mark {
+  background: var(--warn-soft);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  z-index: 30;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.search-suggest li {
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.search-suggest li .muted {
+  font-family: var(--num);
+  font-size: 12px;
+}
+.search-suggest li[aria-selected="true"],
+.search-suggest li:hover {
+  background: var(--accent-soft);
 }
 
 /* ── 고객센터 탭 ── */

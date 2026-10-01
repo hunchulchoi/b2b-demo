@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createDb } from "@/db";
 import { accounts, faqs, inquiries, members, notices, orders } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
@@ -330,23 +330,36 @@ describe("고객센터 데모 시드 (seedSupportDemo)", () => {
   });
 
   it("재실행해도 중복되지 않는다 (멱등)", async () => {
-    const before = {
-      notices: await db.query.notices.findMany(),
-      faqs: await db.query.faqs.findMany(),
-      inquiries: await db.query.inquiries.findMany({
-        where: eq(inquiries.memberId, buyerMemberId),
-      }),
-    };
+    // 병렬 테스트 파일이 같은 테이블에 삽입할 수 있으므로 데모 타이틀 범위만 검증
+    const demoNotices = () =>
+      db.query.notices.findMany({
+        where: inArray(
+          notices.title,
+          SUPPORT_NOTICES.map((n) => n.title),
+        ),
+      });
+    const demoFaqs = () =>
+      db.query.faqs.findMany({
+        where: inArray(
+          faqs.question,
+          SUPPORT_FAQS.map((f) => f.question),
+        ),
+      });
+    const demoInquiries = () =>
+      db.query.inquiries.findMany({
+        where: and(
+          eq(inquiries.memberId, buyerMemberId),
+          inArray(
+            inquiries.title,
+            SUPPORT_INQUIRIES.map((q) => q.title),
+          ),
+        ),
+      });
+    const before = { n: await demoNotices(), f: await demoFaqs(), i: await demoInquiries() };
     await seedSupportDemo(db);
-    const after = {
-      notices: await db.query.notices.findMany(),
-      faqs: await db.query.faqs.findMany(),
-      inquiries: await db.query.inquiries.findMany({
-        where: eq(inquiries.memberId, buyerMemberId),
-      }),
-    };
-    expect(after.notices.length).toBe(before.notices.length);
-    expect(after.faqs.length).toBe(before.faqs.length);
-    expect(after.inquiries.length).toBe(before.inquiries.length);
+    const after = { n: await demoNotices(), f: await demoFaqs(), i: await demoInquiries() };
+    expect(after.n.length).toBe(before.n.length);
+    expect(after.f.length).toBe(before.f.length);
+    expect(after.i.length).toBe(before.i.length);
   });
 });

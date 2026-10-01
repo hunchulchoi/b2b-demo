@@ -82,7 +82,6 @@ export default function QuickOrderTable({ products }: { products: Row[] }) {
   return (
     <>
       <DataGrid
-        min={260}
         cols={["SKU", "품명", "단가", "MOQ", "배수", "수량", "금액", null]}
         rows={products.map((p) => {
           const qty = qtys[p.id] ?? 0;

@@ -53,7 +53,6 @@ export default function BulkForm() {
       {result && result.errors.length > 0 && (
         <div style={{ marginTop: 12 }}>
           <DataGrid
-            min={240}
             cols={["주문번호", "사유"]}
             rows={result.errors.map((e) => ({
               key: e.orderNo,
