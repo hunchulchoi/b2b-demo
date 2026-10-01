@@ -340,15 +340,91 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   .table input[type="number"] { min-height: 44px; }
 }
 
-/* ── B2B 업무 단계 및 스냅샷 스타일 ── */
-.b2b-step-card {
+/* ── B2B 표준 업무 흐름 인포그래픽 스타일 ── */
+.b2b-infographic-wrap {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: 24px;
+  padding: 32px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+.b2b-infographic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.b2b-infographic-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.b2b-flow-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  position: relative;
+}
+@media (max-width: 860px) {
+  .b2b-flow-track {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+.b2b-step-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  position: relative;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.b2b-step-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+.b2b-step-card.step-1 { border-top-color: var(--accent); }
+.b2b-step-card.step-1:hover { border-color: var(--accent); }
+.b2b-step-card.step-2 { border-top-color: var(--warn); }
+.b2b-step-card.step-2:hover { border-color: var(--warn); }
+.b2b-step-card.step-3 { border-top-color: var(--ok); }
+.b2b-step-card.step-3:hover { border-color: var(--ok); }
+
+
+.b2b-step-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.b2b-step-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.b2b-step-icon.accent { background: var(--accent-soft); color: var(--accent); }
+.b2b-step-icon.warn { background: var(--warn-soft); color: var(--warn); }
+.b2b-step-icon.ok { background: var(--ok-soft); color: var(--ok); }
+
+.b2b-step-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #f0f2ed;
+  color: var(--ink-2);
 }
 .b2b-step-num {
   font-family: var(--mono);
@@ -358,13 +434,112 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 }
 .b2b-step-title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
+  line-height: 1.4;
 }
 .b2b-step-desc {
   font-size: 13px;
   color: var(--ink-2);
-  line-height: 1.5;
+  line-height: 1.6;
+}
+.b2b-step-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.b2b-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f4f5f2;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.b2b-chip.accent { background: var(--accent-soft); color: var(--accent); border-color: #c9d7fb; }
+.b2b-chip.warn { background: var(--warn-soft); color: var(--warn); border-color: #fae4b8; }
+.b2b-chip.ok { background: var(--ok-soft); color: var(--ok); border-color: #c2e8d1; }
+
+.b2b-step-connector {
+  position: absolute;
+  top: 50%;
+  right: -13px;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+@media (max-width: 860px) {
+  .b2b-step-connector {
+    display: none;
+  }
+  .b2b-infographic-wrap {
+    padding: 20px;
+  }
+}
+
+.b2b-pipeline-ribbon {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.b2b-pipeline-ribbon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+.b2b-infographic-wrap .btn.sm {
+  min-height: 38px;
+}
+
+.b2b-pipeline-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fafaf7;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  flex: 1;
+  min-width: 130px;
+}
+.b2b-pipeline-node-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.b2b-pipeline-node-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.b2b-pipeline-arrow {
+  color: var(--ink-3);
+  font-size: 13px;
+  flex-shrink: 0;
 }
 
 .notice-box {
