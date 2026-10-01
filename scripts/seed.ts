@@ -5,6 +5,7 @@ import { hashPassword } from "../lib/auth";
 import { DEMO_ACCOUNTS } from "../lib/demo-accounts";
 import { seedSupportDemo } from "../lib/demo-support";
 import { seedCommerceDemo } from "../lib/demo-commerce";
+import { indexProduct } from "../lib/search";
 
 async function main() {
   const db = createDb();
@@ -135,8 +136,16 @@ async function main() {
   ];
   for (const p of productSeeds) {
     const dup = await db.query.products.findFirst({ where: eq(products.sku, p.sku) });
-    if (dup) continue;
-    await db.insert(products).values({
+    if (dup) {
+      await indexProduct(db, {
+        productId: dup.id,
+        sku: dup.sku,
+        name: dup.name,
+        category: p.cat,
+      });
+      continue;
+    }
+    const [created] = await db.insert(products).values({
       sku: p.sku,
       name: p.name,
       categoryId: catId(p.cat),
@@ -146,6 +155,12 @@ async function main() {
       unit: p.unit,
       stockQty: p.stockQty,
       taxType: p.taxType ?? "TAXABLE",
+    }).returning();
+    await indexProduct(db, {
+      productId: created.id,
+      sku: created.sku,
+      name: created.name,
+      category: p.cat,
     });
   }
 

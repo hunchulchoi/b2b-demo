@@ -34,8 +34,8 @@
 - `GET /api/search?q=` — 검색 결과(단가는 뷰어 권한 적용)
 - `GET /api/search/suggest?q=` — 자동완성 제안 상위 8건 (`{suggestions:[{sku,name}]}`)
 - `/products?q=` — 목록 페이지 검색창 (`components/search-box.tsx`: 150ms 디바운스 자동완성, combobox/listbox ARIA, ↑↓·Enter·Esc 내비)
-- `Highlight` (components/ui.tsx) — 검색어 일치 구간 `<mark>` 하이라이트, 상품 카탈로그·제안 항목에 적용
-- `scripts/reindex.ts` — 전체 재색인(부트스트랩/복구용). Outbox 누락 등으로 색인이 밀리면 반드시 재실행 (2026-10-01 색인 760/2994건 누락 → 재색인으로 해소)
+- `Highlight` (components/ui.tsx) — 검색어 일치 구간 `<mark>` 하이라이트. 상품 그리드의 SKU·상품명·매칭 카테고리와 자동완성 제안 항목에 적용. 상품 검색 입력은 최대 760px 폭, 52px 높이 (모바일 48px)
+- `scripts/reindex.ts` — 전체 재색인(부트스트랩/복구용). Outbox 누락 등으로 색인이 밀리면 재실행. 2026-10-01 점검에서 활성 상품 3,126건 중 72건이 검색 색인에서 누락됐다. 전체 3,224건을 재색인한 뒤 활성 상품의 색인 누락은 0건이다. `scripts/seed.ts`도 시드 상품을 즉시 색인해 새 데이터가 검색에서 빠지지 않게 한다. 카테고리로 검색한 그리드 결과는 상품명 아래에 매칭 카테고리를 표시하고 검색어를 강조한다.
 
 ## 테스트
 

@@ -23,8 +23,12 @@ export default async function ProductsPage({
   const showPrice = canViewPrices(viewer);
 
   let rows;
+  let matchedCategories = new Map<string, string>();
   if (q.trim()) {
     const hits = await searchProducts(db, { query: q });
+    matchedCategories = new Map(
+      hits.flatMap((hit) => (hit.category ? [[hit.productId, hit.category] as const] : [])),
+    );
     const found = hits.length
       ? await db.query.products.findMany({
           where: inArray(products.id, hits.map((h) => h.productId)),
@@ -48,7 +52,7 @@ export default async function ProductsPage({
   return (
     <main className="wrap wide">
       <PageHeader title="상품 목록" sub={showPrice ? undefined : "단가는 승인된 거래처에만 공개됩니다"} />
-      <SearchBox defaultValue={q} />
+      <SearchBox defaultValue={q} className="product-search" />
       {rows.length === 0 ? (
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
@@ -69,11 +73,17 @@ export default async function ProductsPage({
                   loading="lazy"
                   style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
                 />
-                <span>
-                  <span style={{ display: "block" }}>
+                <span className="product-result-info">
+                  <span className="product-result-name">
                     <Highlight text={p.name} query={q} />
                   </span>
-                  <span className="muted" style={{ fontSize: 12 }}>데모 이미지</span>
+                  {matchedCategories.get(p.id) ? (
+                    <span className="product-result-category">
+                      <Highlight text={matchedCategories.get(p.id)!} query={q} />
+                    </span>
+                  ) : (
+                    <span className="muted product-result-demo">데모 이미지</span>
+                  )}
                 </span>
               </span>,
               p.unit,

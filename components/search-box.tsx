@@ -12,9 +12,11 @@ interface Suggestion {
 export default function SearchBox({
   defaultValue = "",
   placeholder = "품명·SKU·카테고리 검색",
+  className,
 }: {
   defaultValue?: string;
   placeholder?: string;
+  className?: string;
 }) {
   const [q, setQ] = useState(defaultValue);
   const [items, setItems] = useState<Suggestion[]>([]);
@@ -78,7 +80,7 @@ export default function SearchBox({
   }
 
   return (
-    <form method="get" action="/products" className="search-bar">
+    <form method="get" action="/products" className={`search-bar${className ? ` ${className}` : ""}`}>
       <div style={{ position: "relative", flex: 1 }}>
         <input
           name="q"
