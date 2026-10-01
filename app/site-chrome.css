@@ -18,7 +18,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .site-footer { background: #202b27; color: #dce3df; border-top: 1px solid #34443c; }
 .footer-inner { max-width: 1280px; margin: 0 auto; padding: 44px 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px 48px; }
 .footer-brand { max-width: 420px; }
-.footer-brand img { display: block; filter: brightness(0) invert(1); opacity: .94; }
+.footer-brand img { display: block; opacity: .94; }
 .footer-brand p { font-size: 13px; color: #b5c3ba; margin: 16px 0 0; line-height: 1.8; word-break: keep-all; }
 .footer-links { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: #e6ede9; text-decoration: none; font-size: 13px; }

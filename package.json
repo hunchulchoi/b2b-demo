@@ -9,7 +9,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "test:chrome": "node scripts/check-site-chrome.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",

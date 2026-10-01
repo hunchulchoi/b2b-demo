@@ -15,6 +15,7 @@ describe("공통 헤더·푸터·데모 안내", () => {
     const { default: Footer } = await import("@/components/footer");
     const html = renderToStaticMarkup(<Footer />);
     expect(html).toContain("<footer");
+    expect(html).toContain('src="/brand/logo-inverse.svg"');
     expect(html).toContain("개발용 데모 페이지입니다");
     for (const route of ["/", "/products", "/support", "/login"]) expect(html).toContain(`href="${route}"`);
     expect(html).not.toContain('href="#"');
