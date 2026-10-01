@@ -68,6 +68,41 @@ export function EmptyState({ message }: { message: string }) {
   return <div className="empty">{message}</div>;
 }
 
+export interface DataGridRow {
+  key: string;
+  cells: ReactNode[];
+  error?: boolean;
+}
+
+/** 테이블 대체 카드 그리드 — 각 행을 라벨:값 필드 카드로 렌더링 */
+export function DataGrid({
+  cols,
+  rows,
+  min = 300,
+}: {
+  cols: (string | null)[];
+  rows: DataGridRow[];
+  min?: number;
+}) {
+  return (
+    <div
+      className="dgrid"
+      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))` }}
+    >
+      {rows.map((r) => (
+        <div key={r.key} className={`dgrid-card${r.error ? " row-error" : ""}`}>
+          {r.cells.map((cell, j) => (
+            <div className="dgrid-field" key={j}>
+              {cols[j] ? <span className="dgrid-label">{cols[j]}</span> : null}
+              <span className="dgrid-value">{cell ?? "-"}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PriceText({
   amount,
   hidden,

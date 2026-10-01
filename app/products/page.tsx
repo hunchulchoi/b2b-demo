@@ -5,7 +5,7 @@ import { currentViewer } from "@/lib/viewer";
 import { canViewPrices } from "@/lib/access";
 import { resolvePrices } from "@/lib/pricing-batch";
 import { searchProducts } from "@/lib/search";
-import { PageHeader, PriceText, EmptyState } from "@/components/ui";
+import { PageHeader, PriceText, EmptyState, DataGrid } from "@/components/ui";
 import Link from "next/link";
 import { getProductImage } from "@/lib/product-images";
 
@@ -54,49 +54,33 @@ export default async function ProductsPage({
       {rows.length === 0 ? (
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>품명</th>
-                <th>단위</th>
-                <th>단가(공급가)</th>
-                <th>MOQ</th>
-                <th>포장배수</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <tr key={p.id}>
-                  <td className="num">{p.sku}</td>
-                  <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                      <img
-                        src={getProductImage(p.sku)}
-                        alt={`${p.name} 데모 이미지`}
-                        width={96}
-                        height={72}
-                        loading="lazy"
-                        style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
-                      />
-                      <div>
-                        <div>{p.name}</div>
-                        <span className="muted" style={{ fontSize: 12 }}>데모 이미지</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{p.unit}</td>
-                  <td>
-                    <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />
-                  </td>
-                  <td className="num">{p.moq}</td>
-                  <td className="num">{p.orderMultiple}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          cols={["SKU", "품명", "단위", "단가(공급가)", "MOQ", "포장배수"]}
+          rows={rows.map((p) => ({
+            key: p.id,
+            cells: [
+              <span className="num">{p.sku}</span>,
+              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <img
+                  src={getProductImage(p.sku)}
+                  alt={`${p.name} 데모 이미지`}
+                  width={96}
+                  height={72}
+                  loading="lazy"
+                  style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
+                />
+                <span>
+                  <span style={{ display: "block" }}>{p.name}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>데모 이미지</span>
+                </span>
+              </span>,
+              p.unit,
+              <PriceText amount={priceMap.get(p.id)?.price ?? p.basePrice} hidden={!showPrice} />,
+              <span className="num">{p.moq}</span>,
+              <span className="num">{p.orderMultiple}</span>,
+            ],
+          }))}
+        />
       )}
       {!viewer.memberId && (
         <p className="muted" style={{ marginTop: 16 }}>

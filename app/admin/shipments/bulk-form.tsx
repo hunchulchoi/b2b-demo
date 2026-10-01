@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { DataGrid } from "@/components/ui";
 interface RowError {
   orderNo: string;
   reason: string;
@@ -50,23 +51,16 @@ export default function BulkForm() {
         </p>
       )}
       {result && result.errors.length > 0 && (
-        <div className="table-wrap" style={{ marginTop: 12 }}>
-          <table className="table compact">
-            <thead>
-              <tr>
-                <th>주문번호</th>
-                <th>사유</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.errors.map((e, i) => (
-                <tr key={i} className="row-error">
-                  <td className="num">{e.orderNo}</td>
-                  <td>{e.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div style={{ marginTop: 12 }}>
+          <DataGrid
+            min={240}
+            cols={["주문번호", "사유"]}
+            rows={result.errors.map((e, i) => ({
+              key: String(i),
+              error: true,
+              cells: [<span className="num">{e.orderNo}</span>, e.reason],
+            }))}
+          />
         </div>
       )}
     </div>

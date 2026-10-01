@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createDb } from "@/db";
 import { requireRole } from "@/lib/rbac";
 import { salesSummary, accountSales } from "@/lib/services/analytics";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, DataGrid } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -50,30 +50,19 @@ export default async function AdminAnalyticsPage({
       </div>
 
       <h2 style={{ marginTop: 32 }}>거래처별 발주·미수금</h2>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>거래처</th>
-              <th>주문수</th>
-              <th>매출</th>
-              <th>미수금</th>
-              <th>최근 주문</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.accountId}>
-                <td>{r.accountName}</td>
-                <td className="num">{r.orderCount}</td>
-                <td className="num">{fmt(r.revenue)}</td>
-                <td className="num">{fmt(r.receivable)}</td>
-                <td className="muted">{r.lastOrderAt?.slice(0, 10) ?? "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataGrid
+        cols={["거래처", "주문수", "매출", "미수금", "최근 주문"]}
+        rows={rows.map((r) => ({
+          key: r.accountId,
+          cells: [
+            r.accountName,
+            <span className="num">{r.orderCount}</span>,
+            <span className="num">{fmt(r.revenue)}</span>,
+            <span className="num">{fmt(r.receivable)}</span>,
+            <span className="muted">{r.lastOrderAt?.slice(0, 10) ?? "-"}</span>,
+          ],
+        }))}
+      />
     </main>
   );
 }

@@ -925,6 +925,59 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   }
 }
 
+/* ── 데이터 그리드 (테이블 대체 카드 그리드) ── */
+.dgrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.dgrid-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow);
+}
+.dgrid-card.row-error {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+.dgrid-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+}
+.dgrid-label {
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.dgrid-value {
+  text-align: right;
+  min-width: 0;
+  word-break: break-word;
+}
+.dgrid-value .btn-row {
+  justify-content: flex-end;
+}
+.dgrid input[type="number"] {
+  width: 110px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  font-family: var(--num);
+  font-size: 13px;
+  text-align: right;
+  min-height: 36px;
+}
+
 /* ── 고객센터 탭 ── */
 .tabs {
   display: flex;

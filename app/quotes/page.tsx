@@ -5,7 +5,7 @@ import { createDb } from "@/db";
 import { quotes } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { formatKSTDate } from "@/lib/format-date";
-import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, EmptyState, DataGrid } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -33,36 +33,23 @@ export default async function QuotesPage() {
       {rows.length === 0 ? (
         <EmptyState message="견적 요청 내역이 없습니다" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>견적번호</th>
-                <th>상태</th>
-                <th>유효기간</th>
-                <th>합계</th>
-                <th>요청일 (KST)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((q) => (
-                <tr key={q.id}>
-                  <td>
-                    <Link href={`/quotes/${q.id}`} className="num">
-                      {q.quoteNo}
-                    </Link>
-                  </td>
-                  <td>
-                    <StatusBadge status={q.status} label={LABEL[q.status]} />
-                  </td>
-                  <td className="num">{q.validUntil ?? "-"}</td>
-                  <td className="num">{q.status === "REQUESTED" ? "-" : `${fmt(q.grandTotal)}원`}</td>
-                  <td className="muted">{formatKSTDate(q.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          cols={["견적번호", "상태", "유효기간", "합계", "요청일 (KST)"]}
+          rows={rows.map((q) => ({
+            key: q.id,
+            cells: [
+              <Link href={`/quotes/${q.id}`} className="num">
+                {q.quoteNo}
+              </Link>,
+              <StatusBadge status={q.status} label={LABEL[q.status]} />,
+              <span className="num">{q.validUntil ?? "-"}</span>,
+              <span className="num">
+                {q.status === "REQUESTED" ? "-" : `${fmt(q.grandTotal)}원`}
+              </span>,
+              <span className="muted">{formatKSTDate(q.createdAt)}</span>,
+            ],
+          }))}
+        />
       )}
     </main>
   );

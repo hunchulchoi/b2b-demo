@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DataGrid } from "@/components/ui";
 
 interface Item {
   id: string;
@@ -71,44 +72,31 @@ export default function IssueForm({
 
   return (
     <>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>품명</th>
-              <th>수량</th>
-              <th>요청 단가</th>
-              <th style={{ width: 130 }}>확정 단가</th>
-              <th>공급가</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td className="num">{i.sku}</td>
-                <td>{i.productName}</td>
-                <td className="num">
-                  {i.qty} {i.unit}
-                </td>
-                <td className="num">{fmt(i.unitPrice)}</td>
-                <td>
-                  <input
-                    type="number"
-                    min={0}
-                    value={prices[i.id]}
-                    aria-label={`${i.productName} 확정 단가`}
-                    onChange={(e) =>
-                      setPrices((p) => ({ ...p, [i.id]: Number(e.target.value) }))
-                    }
-                  />
-                </td>
-                <td className="num">{fmt((prices[i.id] ?? 0) * i.qty)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataGrid
+        min={280}
+        cols={["SKU", "품명", "수량", "요청 단가", "확정 단가", "공급가"]}
+        rows={items.map((i) => ({
+          key: i.id,
+          cells: [
+            <span className="num">{i.sku}</span>,
+            i.productName,
+            <span className="num">
+              {i.qty} {i.unit}
+            </span>,
+            <span className="num">{fmt(i.unitPrice)}</span>,
+            <input
+              type="number"
+              min={0}
+              value={prices[i.id]}
+              aria-label={`${i.productName} 확정 단가`}
+              onChange={(e) =>
+                setPrices((p) => ({ ...p, [i.id]: Number(e.target.value) }))
+              }
+            />,
+            <span className="num">{fmt((prices[i.id] ?? 0) * i.qty)}</span>,
+          ],
+        }))}
+      />
       <div className="card form" style={{ marginTop: 16, maxWidth: 480 }}>
         <label>
           배송비(원) — 공급가 기준 자동계산된 기본값 조정 가능

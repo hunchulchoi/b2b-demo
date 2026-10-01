@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { members, accounts } from "@/db/schema";
 import { requireRole } from "@/lib/rbac";
-import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, EmptyState, DataGrid } from "@/components/ui";
 import DecisionButtons from "./decision-buttons";
 
 export const dynamic = "force-dynamic";
@@ -42,56 +42,38 @@ export default async function AdminMembersPage() {
       {rows.length === 0 ? (
         <EmptyState message="회원이 없습니다" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>기업명</th>
-                <th>사업자번호</th>
-                <th>담당자</th>
-                <th>이메일</th>
-                <th>첨부</th>
-                <th>상태</th>
-                <th>처리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.company ?? "-"}</td>
-                  <td className="num">{r.businessNumber ?? "-"}</td>
-                  <td>{r.name}</td>
-                  <td>{r.email}</td>
-                  <td className="num">
-                    {r.license ? (
-                      <a
-                        href={`/api/admin/members/${r.id}/license`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: "var(--accent)", textDecoration: "none", fontWeight: 600 }}
-                        aria-label={`${r.company ?? r.name} 사업자등록증 열람`}
-                      >
-                        📎 열람
-                      </a>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  <td>
-                    <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />
-                  </td>
-                  <td>
-                    {r.status === "PENDING" && r.accountId ? (
-                      <DecisionButtons memberId={r.id} />
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          min={320}
+          cols={["기업명", "사업자번호", "담당자", "이메일", "첨부", "상태", "처리"]}
+          rows={rows.map((r) => ({
+            key: r.id,
+            cells: [
+              r.company ?? "-",
+              <span className="num">{r.businessNumber ?? "-"}</span>,
+              r.name,
+              r.email,
+              r.license ? (
+                <a
+                  href={`/api/admin/members/${r.id}/license`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "var(--accent)", textDecoration: "none", fontWeight: 600 }}
+                  aria-label={`${r.company ?? r.name} 사업자등록증 열람`}
+                >
+                  📎 열람
+                </a>
+              ) : (
+                "-"
+              ),
+              <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />,
+              r.status === "PENDING" && r.accountId ? (
+                <DecisionButtons memberId={r.id} />
+              ) : (
+                "-"
+              ),
+            ],
+          }))}
+        />
       )}
     </main>
   );

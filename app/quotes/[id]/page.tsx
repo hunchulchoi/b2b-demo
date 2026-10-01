@@ -5,7 +5,7 @@ import { quotes, quoteItems } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
 import { formatKSTDate } from "@/lib/format-date";
-import { PageHeader, StatusBadge } from "@/components/ui";
+import { PageHeader, StatusBadge, DataGrid } from "@/components/ui";
 import ConvertButton from "./convert-button";
 
 export const dynamic = "force-dynamic";
@@ -104,34 +104,29 @@ export default async function QuoteDetailPage({
         )}
       </div>
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th style={{ width: 140 }}>SKU</th>
-              <th>품명</th>
-              <th style={{ width: 100 }}>수량</th>
-              <th style={{ width: 130 }}>{hasConfirmedPrice ? "확정 단가" : "요청 시점 단가"}</th>
-              <th style={{ width: 130 }}>{hasConfirmedPrice ? "공급가액" : "예상 공급가"}</th>
-              <th style={{ width: 110 }}>부가세</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td className="num">{i.sku}</td>
-                <td>{i.productName}</td>
-                <td className="num">
-                  {i.qty} {i.unit}
-                </td>
-                <td className="num">{fmt(i.unitPrice)}원</td>
-                <td className="num">{fmt(i.supplyAmount)}원</td>
-                <td className="num">{fmt(i.vatAmount)}원</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataGrid
+        cols={[
+          "SKU",
+          "품명",
+          "수량",
+          hasConfirmedPrice ? "확정 단가" : "요청 시점 단가",
+          hasConfirmedPrice ? "공급가액" : "예상 공급가",
+          "부가세",
+        ]}
+        rows={items.map((i) => ({
+          key: i.id,
+          cells: [
+            <span className="num">{i.sku}</span>,
+            i.productName,
+            <span className="num">
+              {i.qty} {i.unit}
+            </span>,
+            <span className="num">{fmt(i.unitPrice)}원</span>,
+            <span className="num">{fmt(i.supplyAmount)}원</span>,
+            <span className="num">{fmt(i.vatAmount)}원</span>,
+          ],
+        }))}
+      />
 
       <div
         className="card"

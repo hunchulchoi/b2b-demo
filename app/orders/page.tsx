@@ -5,7 +5,7 @@ import { createDb } from "@/db";
 import { orders } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { formatKSTDateTime, formatKSTDate } from "@/lib/format-date";
-import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, EmptyState, DataGrid } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 const fmt = (n: number) => n.toLocaleString("ko-KR");
@@ -36,38 +36,24 @@ export default async function OrdersPage() {
       {rows.length === 0 ? (
         <EmptyState message="주문 내역이 없습니다" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>주문번호</th>
-                <th>상태</th>
-                <th>결제수단</th>
-                <th>합계</th>
-                <th>입금기한 (KST)</th>
-                <th>주문일 (KST)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <Link href={`/orders/${o.id}`} className="num">
-                      {o.orderNo}
-                    </Link>
-                  </td>
-                  <td>
-                    <StatusBadge status={o.status} label={LABEL[o.status]} />
-                  </td>
-                  <td>{o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-")}</td>
-                  <td className="num">{fmt(o.grandTotal)}원</td>
-                  <td className="num">{o.paymentDueAt ? formatKSTDateTime(o.paymentDueAt) : "-"}</td>
-                  <td className="muted">{formatKSTDate(o.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          cols={["주문번호", "상태", "결제수단", "합계", "입금기한 (KST)", "주문일 (KST)"]}
+          rows={rows.map((o) => ({
+            key: o.id,
+            cells: [
+              <Link href={`/orders/${o.id}`} className="num">
+                {o.orderNo}
+              </Link>,
+              <StatusBadge status={o.status} label={LABEL[o.status]} />,
+              o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-"),
+              <span className="num">{fmt(o.grandTotal)}원</span>,
+              <span className="num">
+                {o.paymentDueAt ? formatKSTDateTime(o.paymentDueAt) : "-"}
+              </span>,
+              <span className="muted">{formatKSTDate(o.createdAt)}</span>,
+            ],
+          }))}
+        />
       )}
     </main>
   );

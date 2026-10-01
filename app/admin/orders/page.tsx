@@ -5,7 +5,7 @@ import { orders, accounts } from "@/db/schema";
 import { can, requireRole } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
 import { formatKSTDateTime } from "@/lib/format-date";
-import { PageHeader, StatusBadge, EmptyState } from "@/components/ui";
+import { PageHeader, StatusBadge, EmptyState, DataGrid } from "@/components/ui";
 import ConfirmPaymentButton from "./confirm-button";
 import CancelPaymentButton from "./cancel-button";
 import RefundButton from "./refund-button";
@@ -47,46 +47,32 @@ export default async function AdminOrdersPage() {
       {rows.length === 0 ? (
         <EmptyState message="주문이 없습니다" />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>주문번호</th>
-                <th>거래처</th>
-                <th>상태</th>
-                <th>결제수단</th>
-                <th>합계</th>
-                <th>입금기한 (KST)</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ o, company }) => (
-                <tr key={o.id}>
-                  <td className="num">{o.orderNo}</td>
-                  <td>{company}</td>
-                  <td>
-                    <StatusBadge status={o.status} label={LABEL[o.status]} />
-                  </td>
-                  <td>{o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-")}</td>
-                  <td className="num">{fmt(o.grandTotal)}원</td>
-                  <td className="num">
-                    {o.paymentDueAt ? formatKSTDateTime(o.paymentDueAt) : "-"}
-                  </td>
-                  <td className="btn-row">
-                    {canPayments && o.status === "PAYMENT_PENDING" && o.paymentMethod === "BANK_TRANSFER" && (
-                      <ConfirmPaymentButton orderId={o.id} />
-                    )}
-                    {canRefunds && (o.status === "PAID" || o.status === "PREPARING") && (
-                      <CancelPaymentButton orderId={o.id} />
-                    )}
-                    {canRefunds && o.status === "RETURNED" && <RefundButton orderId={o.id} />}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          min={320}
+          cols={["주문번호", "거래처", "상태", "결제수단", "합계", "입금기한 (KST)", null]}
+          rows={rows.map(({ o, company }) => ({
+            key: o.id,
+            cells: [
+              <span className="num">{o.orderNo}</span>,
+              company,
+              <StatusBadge status={o.status} label={LABEL[o.status]} />,
+              o.paymentMethod === "BANK_TRANSFER" ? "무통장" : (o.paymentMethod ?? "-"),
+              <span className="num">{fmt(o.grandTotal)}원</span>,
+              <span className="num">
+                {o.paymentDueAt ? formatKSTDateTime(o.paymentDueAt) : "-"}
+              </span>,
+              <span className="btn-row">
+                {canPayments && o.status === "PAYMENT_PENDING" && o.paymentMethod === "BANK_TRANSFER" && (
+                  <ConfirmPaymentButton orderId={o.id} />
+                )}
+                {canRefunds && (o.status === "PAID" || o.status === "PREPARING") && (
+                  <CancelPaymentButton orderId={o.id} />
+                )}
+                {canRefunds && o.status === "RETURNED" && <RefundButton orderId={o.id} />}
+              </span>,
+            ],
+          }))}
+        />
       )}
     </main>
   );

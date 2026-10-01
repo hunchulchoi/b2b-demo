@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DataGrid } from "@/components/ui";
 
 interface Row {
   id: string;
@@ -80,52 +81,38 @@ export default function QuickOrderTable({ products }: { products: Row[] }) {
 
   return (
     <>
-      <div className="table-wrap">
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>품명</th>
-              <th>단가</th>
-              <th>MOQ</th>
-              <th>배수</th>
-              <th style={{ width: 110 }}>수량</th>
-              <th>금액</th>
-              <th>검증</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => {
-              const qty = qtys[p.id] ?? 0;
-              const err = qtyError(qty, p.moq, p.orderMultiple) ?? errors[p.id];
-              return (
-                <tr key={p.id} className={err ? "row-error" : ""}>
-                  <td className="num">{p.sku}</td>
-                  <td>{p.name}</td>
-                  <td className="num">{fmt(p.price)}</td>
-                  <td className="num">{p.moq}</td>
-                  <td className="num">{p.orderMultiple}</td>
-                  <td>
-                    <input
-                      type="number"
-                      min={0}
-                      step={p.orderMultiple}
-                      value={qty || ""}
-                      placeholder="0"
-                      aria-label={`${p.name} 주문 수량`}
-                      onChange={(e) =>
-                        setQtys((prev) => ({ ...prev, [p.id]: Number(e.target.value) }))
-                      }
-                    />
-                  </td>
-                  <td className="num">{qty > 0 ? fmt(qty * p.price) : "-"}</td>
-                  <td>{err && <span className="badge st-REJECTED">{err}</span>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataGrid
+        min={260}
+        cols={["SKU", "품명", "단가", "MOQ", "배수", "수량", "금액", null]}
+        rows={products.map((p) => {
+          const qty = qtys[p.id] ?? 0;
+          const err = qtyError(qty, p.moq, p.orderMultiple) ?? errors[p.id];
+          return {
+            key: p.id,
+            error: !!err,
+            cells: [
+              <span className="num">{p.sku}</span>,
+              p.name,
+              <span className="num">{fmt(p.price)}</span>,
+              <span className="num">{p.moq}</span>,
+              <span className="num">{p.orderMultiple}</span>,
+              <input
+                type="number"
+                min={0}
+                step={p.orderMultiple}
+                value={qty || ""}
+                placeholder="0"
+                aria-label={`${p.name} 주문 수량`}
+                onChange={(e) =>
+                  setQtys((prev) => ({ ...prev, [p.id]: Number(e.target.value) }))
+                }
+              />,
+              <span className="num">{qty > 0 ? fmt(qty * p.price) : "-"}</span>,
+              err ? <span className="badge st-REJECTED">{err}</span> : null,
+            ],
+          };
+        })}
+      />
       <div className="order-summary">
         <span>
           합계 공급가 <strong className="num">{fmt(total)}원</strong>

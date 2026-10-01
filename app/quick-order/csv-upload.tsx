@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DataGrid } from "@/components/ui";
 
 interface RowError {
   rowNo: number;
@@ -52,26 +53,22 @@ export default function CsvUpload() {
       </button>
       {msg && <p className="muted">{msg}</p>}
       {errors.length > 0 && (
-        <table className="table compact" style={{ marginTop: 12 }}>
-          <thead>
-            <tr>
-              <th>행</th>
-              <th>SKU</th>
-              <th>수량</th>
-              <th>사유</th>
-            </tr>
-          </thead>
-          <tbody>
-            {errors.map((e) => (
-              <tr key={e.rowNo} className="row-error">
-                <td className="num">{e.rowNo}</td>
-                <td className="num">{e.sku}</td>
-                <td className="num">{e.qty}</td>
-                <td>{e.reason}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={{ marginTop: 12 }}>
+          <DataGrid
+            min={220}
+            cols={["행", "SKU", "수량", "사유"]}
+            rows={errors.map((e) => ({
+              key: String(e.rowNo),
+              error: true,
+              cells: [
+                <span className="num">{e.rowNo}</span>,
+                <span className="num">{e.sku}</span>,
+                <span className="num">{e.qty}</span>,
+                e.reason,
+              ],
+            }))}
+          />
+        </div>
       )}
     </span>
   );

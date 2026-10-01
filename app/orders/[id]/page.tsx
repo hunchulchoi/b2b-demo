@@ -5,7 +5,7 @@ import { orders, orderItems, shipments } from "@/db/schema";
 import { currentViewer } from "@/lib/viewer";
 import { isAdmin } from "@/lib/session";
 import { formatKSTDateTime } from "@/lib/format-date";
-import { PageHeader, StatusBadge } from "@/components/ui";
+import { PageHeader, StatusBadge, DataGrid } from "@/components/ui";
 import ReorderButton from "./reorder-button";
 import OrderActions from "./order-actions";
 
@@ -181,37 +181,27 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         )}
       </div>
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th style={{ width: 140 }}>SKU</th>
-              <th>품명</th>
-              <th style={{ width: 100 }}>수량</th>
-              <th style={{ width: 120 }}>단가 (확정)</th>
-              <th style={{ width: 130 }}>공급가액</th>
-              <th style={{ width: 110 }}>부가세</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td className="num">{i.sku}</td>
-                <td>
-                  <span style={{ fontWeight: 600 }}>{i.productName}</span>
-                  {i.stockCheckFlag && <span className="badge st-PENDING" style={{ marginLeft: 6 }}>재고확인</span>}
-                </td>
-                <td className="num">
-                  {i.qty} {i.unit}
-                </td>
-                <td className="num">{fmt(i.unitPrice)}원</td>
-                <td className="num">{fmt(i.supplyAmount)}원</td>
-                <td className="num">{fmt(i.vatAmount)}원</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataGrid
+        cols={["SKU", "품명", "수량", "단가 (확정)", "공급가액", "부가세"]}
+        rows={items.map((i) => ({
+          key: i.id,
+          cells: [
+            <span className="num">{i.sku}</span>,
+            <span>
+              <span style={{ fontWeight: 600 }}>{i.productName}</span>
+              {i.stockCheckFlag && (
+                <span className="badge st-PENDING" style={{ marginLeft: 6 }}>재고확인</span>
+              )}
+            </span>,
+            <span className="num">
+              {i.qty} {i.unit}
+            </span>,
+            <span className="num">{fmt(i.unitPrice)}원</span>,
+            <span className="num">{fmt(i.supplyAmount)}원</span>,
+            <span className="num">{fmt(i.vatAmount)}원</span>,
+          ],
+        }))}
+      />
 
       <div
         className="card"
