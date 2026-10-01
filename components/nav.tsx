@@ -12,11 +12,13 @@ export default async function Nav() {
   const me = await getSession();
   return (
     <header className="gnb">
+      <div className="gnb-utility"><div className="gnb-utility-inner"><span>기업 구매의 모든 과정, 하나의 플랫폼에서</span><span className="gnb-demo-label"><span aria-hidden="true" /> 개발용 데모</span></div></div>
       <div className="gnb-inner">
         <Link href="/" className="logo" aria-label="B2B-DEMO 홈">
           <img src="/brand/logo.svg" alt="" width={168} height={32} />
         </Link>
-        <nav className="gnb-nav">
+        <span className="gnb-demo-badge">DEMO</span>
+        <nav className="gnb-nav" aria-label="주요 메뉴">
           <Link href="/products">상품</Link>
           {me && <Link href="/quick-order">퀵오더</Link>}
           {me && <Link href="/cart">장바구니</Link>}
@@ -28,7 +30,7 @@ export default async function Nav() {
         <div className="gnb-right">
           {me ? (
             <>
-              <span className="muted">
+              <span className="gnb-account">
                 {me.accountName ? `${me.accountName} · ` : ""}
                 {me.name}
               </span>
