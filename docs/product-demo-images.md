@@ -12,7 +12,7 @@
 ## 검증
 
 - TDD: 이미지 매핑과 목록 렌더링 테스트 3개 실패 확인 후 구현.
-- `npm test -- tests/product-images.test.tsx tests/access-control.test.ts`: 10개 통과.
+- `npm test -- tests/product-images.test.tsx tests/access-control.test.ts`: 최초 10개 통과, 리뷰 반영 후 24개 통과.
 - `npx tsc --noEmit`: 통과.
 - 전체 `npm test`: 29개 파일, 194개 테스트 통과.
 - SVG 8개 XML·외부 참조 검사 및 PNG 렌더링/시각 검수 통과.
@@ -23,5 +23,5 @@
 
 - Codex 페어 개발: SVG 8종 제작 및 렌더 검증.
 - Codex 리뷰: 구체적 문제 없음. 리뷰어 환경의 테스트 실행은 EPERM으로 차단; 부모 테스트 통과로 별도 검증.
-- Cursor Agent 리뷰: 진행 중.
+- Cursor Agent 리뷰: 업무 규칙 충돌 없음. SKU별 정확한 파일 매핑 및 7종/기본 이미지의 승인·비승인 SSR 테스트를 추가해 커버리지 지적 반영. 대체 텍스트는 이미지의 데모 성격을 알리기 위해 유지. 작은 화면에서는 기존 표 가로 스크롤을 사용.
 - agy: headless 명령 권한 부족. 코드 입력을 직접 제공하는 재시도는 자동 승인 검토가 외부 전송 위험을 이유로 거절. 사용자 승인 전 재시도하지 않음.
