@@ -3,6 +3,7 @@ import { createDb } from "../db";
 import { accounts, members, memberGrades, settings, categories, products } from "../db/schema";
 import { hashPassword } from "../lib/auth";
 import { DEMO_ACCOUNTS } from "../lib/demo-accounts";
+import { seedSupportDemo } from "../lib/demo-support";
 
 async function main() {
   const db = createDb();
@@ -146,6 +147,9 @@ async function main() {
       taxType: p.taxType ?? "TAXABLE",
     });
   }
+
+  // 고객센터 데모 데이터 (공지/FAQ/1:1 문의)
+  await seedSupportDemo(db);
 
   console.log("seed 완료");
   process.exit(0);

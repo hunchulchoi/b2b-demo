@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { notices, faqs, inquiries } from "@/db/schema";
@@ -8,15 +9,39 @@ import InquiryForm from "./inquiry-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function SupportPage() {
+const TABS = [
+  { key: "notice", label: "공지사항" },
+  { key: "faq", label: "자주 묻는 질문" },
+  { key: "inquiry", label: "1:1 문의" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
+export default async function SupportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab } = await searchParams;
+  const active: TabKey = TABS.find((t) => t.key === tab)?.key ?? "notice";
+
   const db = createDb();
   const viewer = await currentViewer();
+  const canInquire = !!(viewer.memberId && viewer.accountId);
+
   const [noticeRows, faqRows, myInquiries] = await Promise.all([
-    db.query.notices.findMany({ orderBy: [desc(notices.isPinned), desc(notices.createdAt)], limit: 20 }),
-    db.query.faqs.findMany({ orderBy: [faqs.sortOrder] }),
-    viewer.accountId
+    active === "notice"
+      ? db.query.notices.findMany({
+          orderBy: [desc(notices.isPinned), desc(notices.createdAt)],
+          limit: 20,
+        })
+      : Promise.resolve([]),
+    active === "faq"
+      ? db.query.faqs.findMany({ orderBy: [faqs.sortOrder] })
+      : Promise.resolve([]),
+    active === "inquiry" && canInquire
       ? db.query.inquiries.findMany({
-          where: eq(inquiries.accountId, viewer.accountId),
+          where: eq(inquiries.accountId, viewer.accountId!),
           orderBy: [desc(inquiries.createdAt)],
         })
       : Promise.resolve([]),
@@ -26,86 +51,124 @@ export default async function SupportPage() {
     <main className="wrap">
       <PageHeader title="고객센터" sub="공지사항, 자주 묻는 질문(FAQ) 및 1:1 거래처 지원" />
 
-      <h2>공지사항</h2>
-      {noticeRows.length === 0 ? (
-        <EmptyState message="공지가 없습니다" />
-      ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <tbody>
-              {noticeRows.map((n) => (
-                <tr key={n.id}>
-                  <td>{n.isPinned ? <StatusBadge status="PINNED" label="고정" /> : null} {n.title}</td>
-                  <td className="muted" style={{ textAlign: "right" }}>{formatKSTDate(n.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="tabs" role="tablist" aria-label="고객센터 메뉴">
+        {TABS.map((t) => (
+          <Link
+            key={t.key}
+            href={`/support?tab=${t.key}`}
+            role="tab"
+            id={`tab-${t.key}`}
+            aria-selected={active === t.key}
+            aria-controls={`panel-${t.key}`}
+            className="tab"
+          >
+            {t.label}
+          </Link>
+        ))}
+      </div>
 
-      <h2 style={{ marginTop: 32 }}>자주 묻는 질문</h2>
-      {faqRows.length === 0 ? (
-        <EmptyState message="FAQ가 없습니다" />
-      ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <tbody>
-              {faqRows.map((f) => (
-                <tr key={f.id}>
-                  <td className="muted" style={{ width: 90 }}>
-                    {f.category}
-                  </td>
-                  <td>
-                    <details>
-                      <summary>{f.question}</summary>
-                      <p className="muted" style={{ margin: "8px 0 0" }}>
-                        {f.answer}
-                      </p>
-                    </details>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {viewer.memberId && viewer.accountId && (
-        <>
-          <h2 style={{ marginTop: 32 }}>1:1 문의</h2>
-          <InquiryForm />
-          {myInquiries.length > 0 && (
-            <div className="table-wrap" style={{ marginTop: 16 }}>
+      <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
+        {active === "notice" &&
+          (noticeRows.length === 0 ? (
+            <EmptyState message="공지가 없습니다" />
+          ) : (
+            <div className="table-wrap">
               <table className="table">
-                <thead>
-                  <tr>
-                    <th>제목</th>
-                    <th>상태</th>
-                    <th>답변</th>
-                    <th>작성일 (KST)</th>
-                  </tr>
-                </thead>
                 <tbody>
-                  {myInquiries.map((q) => (
-                    <tr key={q.id}>
-                      <td>{q.title}</td>
+                  {noticeRows.map((n) => (
+                    <tr key={n.id}>
                       <td>
-                        <StatusBadge
-                          status={q.status}
-                          label={q.status === "OPEN" ? "접수" : q.status === "ANSWERED" ? "답변완료" : "종료"}
-                        />
+                        {n.isPinned ? <StatusBadge status="PINNED" label="고정" /> : null}{" "}
+                        {n.title}
                       </td>
-                      <td className="muted">{q.answer ?? "-"}</td>
-                      <td className="muted">{formatKSTDate(q.createdAt)}</td>
+                      <td className="muted" style={{ textAlign: "right" }}>
+                        {formatKSTDate(n.createdAt)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-        </>
-      )}
+          ))}
+
+        {active === "faq" &&
+          (faqRows.length === 0 ? (
+            <EmptyState message="FAQ가 없습니다" />
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <tbody>
+                  {faqRows.map((f) => (
+                    <tr key={f.id}>
+                      <td className="muted" style={{ width: 90 }}>
+                        {f.category}
+                      </td>
+                      <td>
+                        <details>
+                          <summary>{f.question}</summary>
+                          <p className="muted" style={{ margin: "8px 0 0" }}>
+                            {f.answer}
+                          </p>
+                        </details>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+
+        {active === "inquiry" &&
+          (canInquire ? (
+            <>
+              <InquiryForm />
+              {myInquiries.length > 0 && (
+                <div className="table-wrap" style={{ marginTop: 16 }}>
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>제목</th>
+                        <th>상태</th>
+                        <th>답변</th>
+                        <th>작성일 (KST)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {myInquiries.map((q) => (
+                        <tr key={q.id}>
+                          <td>{q.title}</td>
+                          <td>
+                            <StatusBadge
+                              status={q.status}
+                              label={
+                                q.status === "OPEN"
+                                  ? "접수"
+                                  : q.status === "ANSWERED"
+                                    ? "답변완료"
+                                    : "종료"
+                              }
+                            />
+                          </td>
+                          <td className="muted">{q.answer ?? "-"}</td>
+                          <td className="muted">{formatKSTDate(q.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="card" style={{ padding: 24, textAlign: "center" }}>
+              <p className="muted" style={{ margin: "0 0 16px" }}>
+                1:1 문의는 승인된 거래처 회원만 이용할 수 있습니다.
+              </p>
+              <Link href="/login" className="btn sm">
+                로그인
+              </Link>
+            </div>
+          ))}
+      </section>
     </main>
   );
 }
