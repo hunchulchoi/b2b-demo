@@ -36,10 +36,12 @@ describe("B2B 표준 업무 흐름 인포그래픽 (홈 화면 UX 고도화)", (
     expect(html).toContain("택배사 송장 배송조회");
   });
 
-  it("하단에 엔드투엔드 B2B 무역 파이프라인 리본이 올바른 순서와 a11y 속성으로 렌더링된다", async () => {
+  it("하단에 엔드투엔드 B2B 무역 파이프라인 리본이 올바른 순서, 일러스트 아이콘 및 a11y 속성으로 렌더링된다", async () => {
     const html = renderToStaticMarkup(await Home());
     expect(html).toContain('class="b2b-pipeline-ribbon"');
     expect(html).toContain('aria-label="B2B 거래 단계 파이프라인"');
+    expect(html).toContain('class="b2b-pipeline-node-icon"');
+    expect((html.match(/b2b-pipeline-node-icon/g) ?? []).length).toBe(5);
 
     const p1 = html.indexOf("기업 승인");
     const p2 = html.indexOf("단가 엔진");
@@ -52,6 +54,14 @@ describe("B2B 표준 업무 흐름 인포그래픽 (홈 화면 UX 고도화)", (
     expect(p3).toBeGreaterThan(p2);
     expect(p4).toBeGreaterThan(p3);
     expect(p5).toBeGreaterThan(p4);
+  });
+
+  it("카드 상단 영어 설명(CLOSED MALL ACCESS 등)이 제거되고 한국어 친화적으로 렌더링된다", async () => {
+    const html = renderToStaticMarkup(await Home());
+    expect(html).not.toContain("CLOSED MALL ACCESS");
+    expect(html).not.toContain("BULK ORDER");
+    expect(html).not.toContain("IMMUTABLE CONTRACT");
+    expect(html).not.toContain("B2B STANDARD WORKFLOW");
   });
 
   it("각 단계별 CTA가 명확한 목적지(상품목록, 퀵오더, 견적서, 주문배송조회)로 연결된다", async () => {

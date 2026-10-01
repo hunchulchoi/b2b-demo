@@ -519,7 +519,20 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   border: 1px solid var(--line);
   border-radius: var(--radius);
   flex: 1;
-  min-width: 130px;
+  min-width: 140px;
+}
+.b2b-pipeline-node-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 .b2b-pipeline-node-num {
   font-family: var(--mono);

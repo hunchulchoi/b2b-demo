@@ -37,8 +37,8 @@ export default async function Home() {
         <div className="b2b-infographic-header">
           <div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-              <span className="badge st-INFO" style={{ fontSize: 11, fontWeight: 700 }}>B2B STANDARD WORKFLOW</span>
-              <span className="badge" style={{ fontSize: 11 }}>3-STEP PIPELINE</span>
+              <span className="badge st-INFO" style={{ fontSize: 11, fontWeight: 700 }}>B2B 표준 업무 절차</span>
+              <span className="badge" style={{ fontSize: 11 }}>3단계 프로세스</span>
             </div>
             <h2 id="b2b-workflow-heading">B2B 표준 업무 흐름 안내</h2>
             <p className="muted" style={{ margin: 0 }}>
@@ -57,9 +57,8 @@ export default async function Home() {
                   <path d="m9 12 2 2 4-4" />
                 </svg>
               </div>
-              <span className="b2b-step-badge">STEP 01</span>
+              <span className="b2b-step-badge">01단계</span>
             </div>
-            <span className="b2b-step-num">01. CLOSED MALL ACCESS</span>
             <h3 className="b2b-step-title">상품 탐색 &amp; 전용 단가 확인</h3>
             <div className="b2b-step-desc">
               사업자등록증 인증을 마친 승인 거래처에만 가격이 공개되며, 거래처별 계약 특단가와 등급 할인이 실시간 적용됩니다.
@@ -88,9 +87,8 @@ export default async function Home() {
                   <path d="M9 3v18" />
                 </svg>
               </div>
-              <span className="b2b-step-badge">STEP 02</span>
+              <span className="b2b-step-badge">02단계</span>
             </div>
-            <span className="b2b-step-num">02. BULK ORDER &amp; RFQ</span>
             <h3 className="b2b-step-title">대량 발주 &amp; 온라인 견적 요청(RFQ)</h3>
             <div className="b2b-step-desc">
               수십 개 품목을 그리드에서 즉시 담는 퀵 오더 패드와 CSV 일괄 업로드를 지원하며, 대량 구매 시 온라인 견적(RFQ) 또는 즉시 발주를 선택할 수 있습니다.
@@ -124,9 +122,8 @@ export default async function Home() {
                   <path d="m9 15 2 2 4-4" />
                 </svg>
               </div>
-              <span className="b2b-step-badge">STEP 03</span>
+              <span className="b2b-step-badge">03단계</span>
             </div>
-            <span className="b2b-step-num">03. CONTRACT &amp; FULFILLMENT</span>
             <h3 className="b2b-step-title">확정 견적 발주 &amp; 결제·배송 조회</h3>
             <div className="b2b-step-desc">
               관리자가 확정한 견적서는 불변 단가 스냅샷으로 1클릭 주문 전환되며, 입금·결제 확인 후 택배사 송장 배송조회 및 재주문(현재 단가 기준 카트 재담기)이 지원됩니다.
@@ -150,26 +147,72 @@ export default async function Home() {
         {/* B2B 파이프라인 리본 */}
         <nav className="b2b-pipeline-ribbon" aria-label="B2B 거래 단계 파이프라인" tabIndex={0}>
           <div className="b2b-pipeline-node">
+            <span className="b2b-pipeline-node-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+                <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+                <path d="m10 11 2 2 3-3" />
+              </svg>
+            </span>
             <span className="b2b-pipeline-node-num">01</span>
             <span className="b2b-pipeline-node-label">기업 승인</span>
           </div>
           <span className="b2b-pipeline-arrow" aria-hidden="true">→</span>
           <div className="b2b-pipeline-node">
+            <span className="b2b-pipeline-node-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="16" height="20" x="4" y="2" rx="2" />
+                <line x1="8" x2="16" y1="6" y2="6" />
+                <line x1="16" x2="16" y1="14" y2="18" />
+                <path d="M16 10h.01" />
+                <path d="M12 10h.01" />
+                <path d="M8 10h.01" />
+                <path d="M12 14h.01" />
+                <path d="M8 14h.01" />
+                <path d="M12 18h.01" />
+                <path d="M8 18h.01" />
+              </svg>
+            </span>
             <span className="b2b-pipeline-node-num">02</span>
             <span className="b2b-pipeline-node-label">단가 엔진</span>
           </div>
           <span className="b2b-pipeline-arrow" aria-hidden="true">→</span>
           <div className="b2b-pipeline-node">
+            <span className="b2b-pipeline-node-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m7.5 4.27 9 5.15" />
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </span>
             <span className="b2b-pipeline-node-num">03</span>
             <span className="b2b-pipeline-node-label">대량/RFQ</span>
           </div>
           <span className="b2b-pipeline-arrow" aria-hidden="true">→</span>
           <div className="b2b-pipeline-node">
+            <span className="b2b-pipeline-node-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="20" height="14" x="2" y="5" rx="2" />
+                <line x1="2" x2="22" y1="10" y2="10" />
+                <path d="m14 15 2 2 4-4" />
+              </svg>
+            </span>
             <span className="b2b-pipeline-node-num">04</span>
             <span className="b2b-pipeline-node-label">주문 결제</span>
           </div>
           <span className="b2b-pipeline-arrow" aria-hidden="true">→</span>
           <div className="b2b-pipeline-node">
+            <span className="b2b-pipeline-node-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                <path d="M15 18H9" />
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="17" cy="18" r="2" />
+                <circle cx="7" cy="18" r="2" />
+              </svg>
+            </span>
             <span className="b2b-pipeline-node-num">05</span>
             <span className="b2b-pipeline-node-label">송장 추적</span>
           </div>
