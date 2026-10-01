@@ -32,9 +32,17 @@
 - `removeFromIndex(db, productId)` — 삭제
 - `searchProducts(db, {query, limit})` — FTS rank·trgm 유사도 가중 스코어 정렬
 - `GET /api/search?q=` — 검색 결과(단가는 뷰어 권한 적용)
-- `/products?q=` — 목록 페이지 검색창
-- `scripts/reindex.ts` — 전체 재색인(부트스트랩/복구용)
+- `GET /api/search/suggest?q=` — 자동완성 제안 상위 8건 (`{suggestions:[{sku,name}]}`)
+- `/products?q=` — 목록 페이지 검색창 (`components/search-box.tsx`: 150ms 디바운스 자동완성, combobox/listbox ARIA, ↑↓·Enter·Esc 내비)
+- `Highlight` (components/ui.tsx) — 검색어 일치 구간 `<mark>` 하이라이트, 상품 카탈로그·제안 항목에 적용
+- `scripts/reindex.ts` — 전체 재색인(부트스트랩/복구용). Outbox 누락 등으로 색인이 밀리면 반드시 재실행 (2026-10-01 색인 760/2994건 누락 → 재색인으로 해소)
 
 ## 테스트
 
 `tests/search.test.ts` 5건 — 한글 부분검색, SKU 검색, 카테고리 검색, 미매칭, 재색인·삭제 반영.
+`tests/search-suggest.test.tsx` 6건 — 자동완성 API·하이라이트·상품 페이지 combobox 렌더링.
+
+## 데이터 그리드 (TanStack)
+
+- `components/data-grid.tsx` — `@tanstack/react-table` 기반 `DataGrid`. `cols`/`rows` API는 이전 카드 그리드와 동일, `rows[].sort[]` 명시 정렬값 또는 셀 문자열 숫자 자동 추출, 헤더 클릭 정렬·`aria-sort`, `role=grid/row/columnheader/gridcell` 마크업
+- `app/` 내 `<table>` 사용은 `tests/data-grid.test.tsx`가 구조적으로 금지
