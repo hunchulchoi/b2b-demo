@@ -6,8 +6,9 @@
 - 1:1 문의 `createInquiry`(OPEN) → `answerInquiry`(OPEN→ANSWERED, 답변자/시각 기록)
 - `/support` — `?tab=notice|faq|inquiry` 탭 UI (tablist/tab/tabpanel ARIA)
   - `notice`: 공지 목록 (고정 우선, 최신순 20건)
-  - `faq`: FAQ 아코디언 (`<details>` 카테고리별)
-  - `inquiry`: 로그인 거래처만 문의 작성 + 내 문의 목록, 비로그인 시 로그인 안내 카드
+  - `faq`: FAQ 아코디언 (`<details>`, 카테고리 컬럼)
+  - `inquiry`: 승인 거래처(`canOrder`)만 문의 작성 + 내 문의 목록(본문 `<details>`), 비로그인·미승인 시 안내 카드 분기
+  - 공지·문의 본문도 `<details>` 확장으로 표시
   - 활성 탭 쿼리만 실행 (불필요한 DB 조회 없음)
 - `/admin/inquiries` — OPEN 문의 답변 폼
 
@@ -31,4 +32,4 @@
 ## 테스트
 
 `tests/support.test.ts` 6건 — 공지/FAQ/문의+답변, 본인 취소, PAID 직접취소 거부, 반품→환불, 타인 취소 거부.
-`tests/support-tabs.test.tsx` 8건 — 탭 렌더링/폴백/비로그인 안내, 데모 시드 내용·멱등성.
+`tests/support-tabs.test.tsx` 16건 — 탭 렌더링/폴백/권한별 안내, 문의 목록 격리·본문 표시, API 가드(401/403/400/200, orderId 소유 검증), 데모 시드 내용·중단 복구·멱등성.

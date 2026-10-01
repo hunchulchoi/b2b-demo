@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "@/db";
-import { accounts, faqs, inquiries, members, notices } from "@/db/schema";
+import { accounts, faqs, inquiries, members, notices, orders } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { getSession } from "@/lib/session";
@@ -155,12 +155,14 @@ describe("고객센터 탭 UI", () => {
     expect(html).not.toContain(`타사문의-${u}`);
   });
 
-  it("미승인(PENDING) 회원의 1:1 문의 탭은 폼 대신 안내를 보여준다", async () => {
+  it("미승인(PENDING) 회원의 1:1 문의 탭은 승인 대기 안내를 보여준다", async () => {
     const { mem } = await makeMember("PENDING");
     vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
     const html = await render("inquiry");
     expect(html).toContain('id="panel-inquiry"');
+    expect(html).toContain("승인 심사");
     expect(html).not.toContain("문의 등록");
+    expect(html).not.toContain('href="/login"');
   });
 
   it("비로그인 사용자의 1:1 문의 탭은 로그인 안내를 보여준다", async () => {
@@ -177,15 +179,71 @@ describe("고객센터 탭 UI", () => {
 });
 
 describe("POST /api/inquiries 가드", () => {
+  const post = (payload: unknown) =>
+    postInquiry(
+      new NextRequest("http://localhost/api/inquiries", {
+        method: "POST",
+        body: typeof payload === "string" ? payload : JSON.stringify(payload),
+      }),
+    );
+
+  it("비로그인은 401", async () => {
+    const res = await post({ title: "문의", body: "내용" });
+    expect(res.status).toBe(401);
+  });
+
   it("미승인 회원의 문의 등록은 403", async () => {
     const { mem } = await makeMember("PENDING");
     vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
-    const req = new NextRequest("http://localhost/api/inquiries", {
-      method: "POST",
-      body: JSON.stringify({ title: "문의", body: "내용" }),
-    });
-    const res = await postInquiry(req);
+    const res = await post({ title: "문의", body: "내용" });
     expect(res.status).toBe(403);
+  });
+
+  it("제목/본문 누락 및 깨진 JSON은 400", async () => {
+    const { mem } = await makeMember();
+    vi.mocked(getSession).mockResolvedValue(sessionOf(mem));
+    expect((await post({ title: "", body: "내용" })).status).toBe(400);
+    expect((await post("not-json{{{")).status).toBe(400);
+  });
+
+  it("유효하지 않거나 타 거래처의 orderId는 400", async () => {
+    const { mem } = await makeMember();
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
+    expect((await post({ title: "문의", body: "내용", orderId: "not-a-uuid" })).status).toBe(400);
+
+    const { acc: otherAcc, mem: otherMem } = await makeMember();
+    const u = uniq();
+    const [otherOrder] = await db
+      .insert(orders)
+      .values({
+        accountId: otherAcc.id,
+        memberId: otherMem.id,
+        orderNo: `PO-TEST-${u}`,
+        status: "PAYMENT_PENDING",
+        supplyTotal: 1000,
+        vatTotal: 0,
+        shippingFee: 0,
+        grandTotal: 1000,
+        paymentMethod: "BANK_TRANSFER",
+        idempotencyKey: `iq-${u}`,
+      })
+      .returning();
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
+    const res = await post({ title: "문의", body: "내용", orderId: otherOrder.id });
+    expect(res.status).toBe(400);
+  });
+
+  it("승인 회원의 정상 등록은 200 + DB 삽입", async () => {
+    const { mem } = await makeMember();
+    vi.mocked(getSession).mockResolvedValueOnce(sessionOf(mem));
+    const u = uniq();
+    const res = await post({ title: `api문의-${u}`, body: "내용" });
+    expect(res.status).toBe(200);
+    const row = await db.query.inquiries.findFirst({
+      where: and(eq(inquiries.memberId, mem.id), eq(inquiries.title, `api문의-${u}`)),
+    });
+    expect(row).toBeTruthy();
+    expect(row!.status).toBe("OPEN");
   });
 });
 

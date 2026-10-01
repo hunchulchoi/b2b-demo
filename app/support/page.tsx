@@ -162,12 +162,20 @@ export default async function SupportPage({
             </>
           ) : (
             <div className="card" style={{ padding: 24, textAlign: "center" }}>
-              <p className="muted" style={{ margin: "0 0 16px" }}>
-                1:1 문의는 승인된 거래처 회원만 이용할 수 있습니다.
-              </p>
-              <Link href="/login" className="btn sm">
-                로그인
-              </Link>
+              {viewer.memberId ? (
+                <p className="muted" style={{ margin: 0 }}>
+                  거래처 승인 심사가 완료된 후 1:1 문의를 이용할 수 있습니다.
+                </p>
+              ) : (
+                <>
+                  <p className="muted" style={{ margin: "0 0 16px" }}>
+                    1:1 문의는 승인된 거래처 회원만 이용할 수 있습니다.
+                  </p>
+                  <Link href="/login" className="btn sm">
+                    로그인
+                  </Link>
+                </>
+              )}
             </div>
           ))}
       </section>

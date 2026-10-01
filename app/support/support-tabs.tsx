@@ -19,6 +19,15 @@ export default function SupportTabs({
   const listRef = useRef<HTMLDivElement>(null);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    // 링크 탭은 Space로 활성화되지 않으므로 명시 처리
+    if (e.key === " ") {
+      const el = document.activeElement as HTMLElement | null;
+      if (el?.getAttribute("role") === "tab") {
+        e.preventDefault();
+        el.click();
+      }
+      return;
+    }
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     const items = Array.from(
       listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [],
