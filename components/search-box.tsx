@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Highlight } from "./ui";
 
 interface Suggestion {
@@ -21,26 +21,39 @@ export default function SearchBox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const abortRef = useRef<AbortController>(undefined);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const listId = `search-suggest-${uid}`;
 
   useEffect(() => {
     clearTimeout(timer.current);
+    abortRef.current?.abort();
     if (!q.trim()) {
       setItems([]);
       setOpen(false);
       return;
     }
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const query = q.trim();
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(q.trim())}`);
+        const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, {
+          signal: ctrl.signal,
+        });
         const data = await res.json();
+        if (ctrl.signal.aborted) return;
         setItems(data.suggestions ?? []);
         setOpen(true);
         setActive(-1);
       } catch {
-        setItems([]);
+        if (!ctrl.signal.aborted) setItems([]);
       }
     }, 150);
-    return () => clearTimeout(timer.current);
+    return () => {
+      clearTimeout(timer.current);
+      ctrl.abort();
+    };
   }, [q]);
 
   function pick(s: Suggestion) {
@@ -73,9 +86,9 @@ export default function SearchBox({
           placeholder={placeholder}
           role="combobox"
           aria-expanded={open && items.length > 0}
-          aria-controls="search-suggest"
+          aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={active >= 0 ? `suggest-${active}` : undefined}
+          aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
@@ -83,11 +96,11 @@ export default function SearchBox({
           onFocus={() => items.length && setOpen(true)}
         />
         {open && items.length > 0 && (
-          <ul id="search-suggest" className="search-suggest" role="listbox">
+          <ul id={listId} className="search-suggest" role="listbox">
             {items.map((s, i) => (
               <li
                 key={s.sku}
-                id={`suggest-${i}`}
+                id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
                 onMouseDown={(e) => {

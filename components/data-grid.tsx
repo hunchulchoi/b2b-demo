@@ -20,14 +20,16 @@ export interface DataGridRow {
 
 const col = createColumnHelper<DataGridRow>();
 
-/** "12,000원" → 12000, 일반 문자열은 소문자 — 정렬 기본값 자동 추출 */
+/** 셀 전체가 숫자·금액·수량 형식일 때만 숫자 추출, 아니면 문자열 정렬 — "M8 볼트"가 8로 오정렬되는 것을 방지 */
 function autoSortValue(v: ReactNode): string | number {
   if (typeof v === "number") return v;
   if (typeof v === "string") {
-    const digits = v.replace(/[^0-9.-]/g, "");
-    const n = Number(digits);
-    if (digits && !Number.isNaN(n)) return n;
-    return v.toLowerCase();
+    const t = v.trim();
+    if (/^[\d,.\-]+\s*(원|EA|SET|M|BOX|개)?$/.test(t) && /[\d]/.test(t)) {
+      const n = Number(t.replace(/[^0-9.-]/g, ""));
+      if (!Number.isNaN(n)) return n;
+    }
+    return t.toLowerCase();
   }
   return "";
 }

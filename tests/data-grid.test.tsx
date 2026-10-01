@@ -94,6 +94,23 @@ describe("DataGrid (TanStack 데이터 그리드)", () => {
     expect(html.indexOf("1,000원")).toBeLessThan(html.indexOf("300원"));
   });
 
+  it("혼합 문자열은 숫자 추출 없이 사전식 정렬한다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["SKU"]}
+        defaultSort={{ col: 0 }}
+        rows={[
+          { key: "b", cells: ["M9 너트"] },
+          { key: "a", cells: ["FST 볼트"] },
+          { key: "c", cells: ["PKG 박스"] },
+        ]}
+      />,
+    );
+    // 숫자 추출 시 "M9 너트"→9가 되어 오정렬 — 사전식(FST<M9<PKG) 순서여야 함
+    expect(html.indexOf("FST 볼트")).toBeLessThan(html.indexOf("M9 너트"));
+    expect(html.indexOf("M9 너트")).toBeLessThan(html.indexOf("PKG 박스"));
+  });
+
   it("라벨·값 모두 없는 셀은 빈 gridcell로 렌더링한다", () => {
     const html = renderToStaticMarkup(
       <DataGrid
