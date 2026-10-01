@@ -53,20 +53,21 @@ export default async function SupportPage({
     <main className="wrap">
       <PageHeader title="고객센터" sub="공지사항, 자주 묻는 질문(FAQ) 및 1:1 거래처 지원" />
 
-      {/* 고객센터 운영 안내 배너 */}
-      <div className="support-banner">
-        <div>
-          <div className="support-banner-title">고객센터 운영 및 거래처 지원 안내</div>
-          <div className="support-banner-desc">
-            평일 09:00 ~ 18:00 (점심시간 12:00 ~ 13:00) · 주말 및 공휴일 휴무<br />
-            영업일 기준 24시간 이내 신속한 전담 답변을 지원하며, 긴급 문의는 1:1 거래처 지원 탭을 이용해 주세요.
-          </div>
+      <section className="support-intro" aria-labelledby="support-intro-title">
+        <div className="support-intro-copy">
+          <span className="support-eyebrow">B2B-DEMO SUPPORT</span>
+          <h2 className="support-intro-title" id="support-intro-title">거래에 필요한 답을 빠르게 찾아보세요</h2>
+          <p className="support-banner-desc">
+            공지와 자주 묻는 질문을 확인하고, 해결이 필요하면 전담 매니저에게 문의해 주세요.
+          </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <span className="support-badge general">SLA 24시간 이내 응답</span>
-          <span className="support-badge general">거래처 전담 매니저 배정</span>
+        <div className="support-service-hours">
+          <span className="support-hours-label">고객센터 운영시간</span>
+          <strong>평일 09:00 ~ 18:00</strong>
+          <span>점심 12:00 ~ 13:00 · 주말 및 공휴일 휴무</span>
+          <span className="support-response-note">영업일 기준 24시간 이내 답변</span>
         </div>
-      </div>
+      </section>
 
       <SupportTabs tabs={TABS} active={active} />
 

@@ -20,6 +20,17 @@ const db = createDb();
 const uniq = () => Math.random().toString(36).slice(2, 8);
 
 describe("고객센터 아코디언 디자인 고도화", () => {
+  it("고객센터는 읽기 쉬운 소개 영역과 운영 안내를 제공한다", async () => {
+    const html = renderToStaticMarkup(
+      await (SupportPage as any)({ searchParams: Promise.resolve({ tab: "notice" }) }),
+    );
+
+    expect(html).toContain("support-intro");
+    expect(html).toContain("support-intro-title");
+    expect(html).toContain("support-service-hours");
+    expect(html).toContain("평일 09:00 ~ 18:00");
+  });
+
   it("공지사항 탭은 .support-accordion 및 .accordion-chevron 아이콘 구조로 렌더링된다", async () => {
     const u = uniq();
     await db.insert(notices).values({
