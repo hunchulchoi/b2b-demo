@@ -6,7 +6,7 @@ export default function Footer() {
       <div className="footer-inner">
         <div className="footer-brand">
           <Link href="/" aria-label="B2B-DEMO 홈">
-            <img src="/brand/logo-inverse.svg" alt="" width={168} height={32} />
+            <img src="/brand/logo.svg" alt="" width={168} height={32} />
           </Link>
           <p>기업 구매의 모든 과정, 하나의 플랫폼에서</p>
           <p>상품 탐색부터 견적과 주문까지 연결하는 B2B 플랫폼</p>
