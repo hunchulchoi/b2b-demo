@@ -4,6 +4,7 @@ import { accounts, members, memberGrades, settings, categories, products } from 
 import { hashPassword } from "../lib/auth";
 import { DEMO_ACCOUNTS } from "../lib/demo-accounts";
 import { seedSupportDemo } from "../lib/demo-support";
+import { seedCommerceDemo } from "../lib/demo-commerce";
 
 async function main() {
   const db = createDb();
@@ -150,6 +151,9 @@ async function main() {
 
   // 고객센터 데모 데이터 (공지/FAQ/1:1 문의)
   await seedSupportDemo(db);
+
+  // 커머스 데모 데이터 (장바구니/주문/견적)
+  await seedCommerceDemo(db);
 
   console.log("seed 완료");
   process.exit(0);
