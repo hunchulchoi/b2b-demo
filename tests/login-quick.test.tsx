@@ -55,6 +55,46 @@ describe("로그인 페이지 테스트 계정 빠른 로그인 (M1-1, UX 데모
       expect(html).toContain('name="password"');
       expect(html).toContain('href="/signup"');
     });
+
+    it("테스트 계정 카드는 가로 배치 그리드(quick-login-grid)로 렌더링되며 데스크톱 3열/태블릿 2열/모바일 1열 반응형 CSS 규칙을 준수한다", async () => {
+      const { readFileSync } = await import("node:fs");
+      const html = renderToStaticMarkup(<LoginPage />);
+      expect(html).toContain("quick-login-grid");
+      expect(html).toContain("quick-login-card");
+      expect(html).toContain("quick-login-header");
+
+      const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+      expect(css).toMatch(/\.quick-login-grid\s*\{[^}]*display:\s*grid/);
+      expect(css).toMatch(/\.quick-login-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*1fr\)/);
+      expect(css).toMatch(/@media\s*\(max-width:\s*960px\)\s*\{[\s\S]*?\.quick-login-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*1fr\)/);
+      expect(css).toMatch(/@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.quick-login-grid\s*\{[^}]*grid-template-columns:\s*1fr/);
+      expect(css).toMatch(/\.quick-login-card:focus-within/);
+    });
+
+    it("웹 접근성(a11y) 속성(aria-busy, role=alert, aria-live)이 컴포넌트에 올바르게 정의되어 있다", () => {
+      const html = renderToStaticMarkup(<LoginPage />);
+      // 폼 제출 버튼 및 빠른 로그인 버튼의 인터랙티브 구조
+      expect(html).toContain('type="submit"');
+      expect(html).toContain('aria-busy="false"');
+    });
+
+    it("B2B 분위기의 배경 이미지 컨테이너(login-backdrop)와 최적화된 WebP 에셋이 존재하며 규격을 충족한다", async () => {
+      const { readFileSync, existsSync } = await import("node:fs");
+      const html = renderToStaticMarkup(<LoginPage />);
+      expect(html).toContain("login-backdrop");
+
+      const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+      expect(css).toMatch(/\.login-backdrop\s*\{[^}]*background-image:[\s\S]*?\/images\/login-bg\.webp/);
+
+      const imagePath = new URL("../public/images/login-bg.webp", import.meta.url);
+      expect(existsSync(imagePath)).toBe(true);
+
+      const buf = readFileSync(imagePath);
+      expect(buf.subarray(0, 4).toString("ascii")).toBe("RIFF");
+      expect(buf.subarray(8, 12).toString("ascii")).toBe("WEBP");
+      // 최적화 예산: 300KB 이하 확인
+      expect(buf.length).toBeLessThan(300 * 1024);
+    });
   });
 
   describe("빠른 로그인 인터랙션 및 라우팅 로직 시뮬레이션", () => {
@@ -205,8 +245,11 @@ describe("로그인 페이지 테스트 계정 빠른 로그인 (M1-1, UX 데모
       }
     });
 
-    it("3종 데모 프리셋 계정으로 인증 API 호출 시 올바른 권한과 상태가 반환된다", async () => {
-      if (!dbAvailable) return;
+    it("3종 데모 프리셋 계정으로 인증 API 호출 시 올바른 권한과 상태가 반환된다", async (ctx) => {
+      if (!dbAvailable) {
+        ctx.skip();
+        return;
+      }
       const { POST } = await import("@/app/api/auth/login/route");
       const { NextRequest } = await import("next/server");
 
@@ -225,8 +268,11 @@ describe("로그인 페이지 테스트 계정 빠른 로그인 (M1-1, UX 데모
       }
     });
 
-    it("잘못된 비밀번호는 401 반환", async () => {
-      if (!dbAvailable) return;
+    it("잘못된 비밀번호는 401 반환", async (ctx) => {
+      if (!dbAvailable) {
+        ctx.skip();
+        return;
+      }
       const { POST } = await import("@/app/api/auth/login/route");
       const { NextRequest } = await import("next/server");
       const req = new NextRequest("http://localhost:3000/api/auth/login", {

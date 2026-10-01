@@ -378,6 +378,150 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   margin-bottom: 20px;
 }
 
+/* ── 로그인 페이지 B2B 배경 및 가로 배치 ── */
+.login-backdrop {
+  min-height: calc(100vh - 64px);
+  background-color: #1a2228;
+  background-image:
+    linear-gradient(180deg, rgba(16, 24, 38, 0.78) 0%, rgba(13, 20, 32, 0.88) 100%),
+    url('/images/login-bg.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px 80px;
+}
+.login-container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.login-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.login-header h1 {
+  color: #ffffff;
+  font-size: 28px;
+  margin: 0 0 8px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.login-header p {
+  color: #cbd5e1;
+  margin: 0;
+  font-size: 15px;
+}
+.login-form-wrap {
+  max-width: 440px;
+  margin: 0 auto 32px;
+}
+.login-form-wrap .card.form {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.quick-login-section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 12px);
+  padding: 24px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+.quick-login-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.quick-login-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.quick-login-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink);
+}
+.quick-login-badge {
+  font-size: 11px;
+}
+.quick-login-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.quick-login-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.quick-login-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.quick-login-card:hover,
+.quick-login-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 4px 12px rgba(36, 87, 230, 0.08);
+}
+.quick-login-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.quick-login-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.quick-login-card-header strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.quick-login-creds {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  background: rgba(0, 0, 0, 0.03);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  word-break: break-all;
+}
+.quick-login-desc {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.quick-login-card .btn {
+  width: 100%;
+}
+@media (max-width: 960px) {
+  .quick-login-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .login-backdrop {
+    padding: 32px 16px 64px;
+  }
+  .quick-login-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
 /* ── 모션 감소 ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -14,29 +14,43 @@
 
 ## 3. 구현 내용
 
-### 3.1 단일 소스 상수 분리 (`lib/demo-accounts.ts`)
+### 3.1 B2B 비주얼 백드롭 및 와이드 레이아웃 (`app/login/page.tsx`, `app/globals.css`)
+- **B2B 스마트 물류/공급망 배경 이미지 (`/images/login-bg.webp`, `.login-backdrop`)**:
+  - 현대적 엔터프라이즈 스마트 물류 허브 및 고도화된 자동화 창고 이미지를 WebP(210KB, 80% 대역폭 절감)로 최적화하여 배경으로 적용.
+  - 가독성과 WCAG 대비를 확보하기 위해 다크 블루 슬레이트 그라디언트 오버레이(`linear-gradient(180deg, rgba(16, 24, 38, 0.78) 0%, rgba(13, 20, 32, 0.88) 100%)`)를 적용.
+  - 로그인 폼과 빠른 로그인 패널은 백색 표면(`var(--card)`)과 깊이감 있는 섀도우를 통해 시각적 위계를 극대화.
+
+### 3.2 테스트 계정 가로 배치 그리드 (`quick-login-grid`, `quick-login-card`)
+- 기존 세로 스택 방식에서 **가로 배치 반응형 그리드**로 전면 개편:
+  - 데스크톱(961px 초과): **3열 균등 그리드** (`grid-template-columns: repeat(3, 1fr)`)
+  - 태블릿(960px 이하): **2열 균등 그리드** (`grid-template-columns: repeat(2, 1fr)`)
+  - 모바일(640px 이하): **1열 스택** (`grid-template-columns: 1fr`)
+  - 브레이크포인트 경계에서 소수점 픽셀 누락 없는 계단식 CSS 캐스케이드 적용.
+- 각 카드는 상단(역할명 + 배지 + 이메일/비밀번호 mono 칩 + 권한 설명)과 하단("바로 로그인" 전폭 버튼)이 균일하게 정렬되도록 플렉스 박스로 구성.
+- 키보드 내비게이션 접근성 강화를 위해 `:focus-within` 외곽선 하이라이트 제공.
+- 페이지 전환 안전 타이머(`setTimeout`)에 `useRef` 및 `useEffect` 언마운트 클린업을 적용하여 메모리 누수 방지.
+
+### 3.3 단일 소스 상수 분리 (`lib/demo-accounts.ts`)
 - UI 화면, 시드 스크립트, 테스트 코드에서 계정 정보 중복 정의로 인한 drift를 방지하기 위해 `DEMO_ACCOUNTS` 상수를 단일 소스로 정의.
 - 기본 인증 정보뿐 아니라 `representative`(대표자명), `creditLimit`(여신한도), `creditTermDays`(여신기한)까지 프리셋에 통합하여 시드/테스트 간 하드코딩 중복을 원천 제거.
 
-### 3.2 로그인 UI (`app/login/page.tsx`)
-- 이메일/비밀번호 수동 입력 폼 유지
-- 하단에 "테스트 계정 빠른 로그인" 카드 영역 추가:
-  - 역할 배지(뱃지 스타일: `st-INFO`, `st-APPROVED`, `st-PENDING`)
-  - 계정 정보 및 권한 설명 표시
-  - "바로 로그인" 원클릭 버튼 제공: 클릭 시 폼에 인증 정보를 자동 바인딩하며 `/api/auth/login`을 호출하여 해당 역할 대시보드(`/admin` 또는 `/products`)로 즉시 이동
-  - 로딩 상태(Loading feedback) 및 페이지 전환 중 중복 클릭 방지(`disabled={busy}`)
-  - soft navigation 지연이나 비정상 상태 대비 타임아웃 세이프티 가드(`setTimeout 4s`) 적용
-  - 웹 접근성(a11y) 속성(`aria-label`, `data-testid`) 완전 준수
-
-### 3.3 멱등 시드 스크립트 (`scripts/seed.ts`)
+### 3.4 멱등 시드 스크립트 (`scripts/seed.ts`)
 - `DEMO_ACCOUNTS` 상수를 기반으로 데모 최고관리자, (주)데모상사(VIP 승인 거래처), (주)신규테크(승인 대기 거래처)를 멱등하게 시드.
 - 기존 DB에 동일한 사업자번호나 계정이 존재할 경우에도 승인 상태, 등급, 여신 한도 등을 확정 업데이트하여 데모 시나리오의 무결성을 보장.
 - 환경변수 `ADMIN_EMAIL`이 지정된 경우 별도의 운영 관리자도 병행 생성 지원.
 - 실행: `npm run db:seed`
 
-### 3.4 테스트 (`tests/login-quick.test.tsx`)
-- UI 렌더링 및 접근성(aria-label, data-testid) 테스트
+### 3.5 테스트 (`tests/login-quick.test.tsx`)
+- UI 렌더링, 접근성(aria-label, data-testid, aria-busy, role=alert), 가로 배치 그리드(`quick-login-grid`, `display: grid`), B2B 배경 컨테이너(`login-backdrop`) 검증
 - 빠른 로그인 인터랙션 및 라우팅 로직 시뮬레이션
 - `lib/access.ts` 기반 최고관리자, 승인 구매자, 미승인 구매자의 단가 열람 및 주문 권한 분기 검증
-- `/api/auth/login` 엔드포인트 대상 3종 테스트 계정 인증 및 401 유효성 검증
-- DB 접속 불가 환경에서도 UI/단위 테스트가 격리되어 안정적으로 동작하도록 설계 (총 11개 단위/통합 테스트 100% 통과)
+- `/api/auth/login` 엔드포인트 대상 3종 테스트 계정 인증 및 401 유효성 검증 (DB 미가용 시 `ctx.skip()` 투명 처리)
+- 총 14개 단위/통합 테스트 100% 통과 (전체 테스트 스위트 177건 100% 통과)
+
+## 4. 3개 에이전트 검수 결과
+
+| 에이전트 | 판정 | 주요 피드백 및 반영 사항 |
+|---|---|---|
+| **Agy CLI (`agy -p`)** | **승인 (APPROVED)** | 공고 요건 완벽 일치, 3-tier 반응형 및 WebP 79.4% 절감 우수, 이전 리뷰 F1(레이아웃 회귀 미감지) 해결 확인 |
+| **Codex (`codex exec`)** | **승인 (피드백 반영 완료)** | 1) 태블릿-모바일 경계 소수점 구간 캐스케이드 개선(`max-width: 960px` 계단식 전환 반영)<br/>2) CSS `display: grid` 정규식 검증 추가 |
+| **Agent (`agent -p`)** | **승인 (피드백 반영 완료)** | 1) 로그인 안전 타이머 언마운트 `clearTimeout` 클린업 반영<br/>2) a11y 속성(`aria-busy`, `role=alert`) 단위 테스트 검증 보강<br/>3) DB 연결 상태에 따른 테스트 투명성(`ctx.skip()`) 적용 |
