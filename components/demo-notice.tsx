@@ -1,23 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { rememberDemoNotice, shouldShowDemoNotice } from "@/lib/demo-notice";
 
 export default function DemoNotice() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hideRef = useRef<HTMLInputElement>(null);
 
+  let pathname: string | null = null;
+  try {
+    pathname = usePathname();
+  } catch {
+    // router context 외부일 경우 fallback
+  }
+
   useEffect(() => {
+    // 브라우저 location 또는 usePathname 경로 검증: 메인('/')이 아니면 팝업 띄우지 않음
+    const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "/");
+    if (currentPath !== "/") return;
+
     const dialog = dialogRef.current;
     let show = true;
     try {
-      show = shouldShowDemoNotice(window.sessionStorage);
+      show = shouldShowDemoNotice(window.sessionStorage, currentPath);
     } catch {
       // 브라우저가 sessionStorage 자체 접근을 차단한 경우에도 안내한다.
     }
     if (show && dialog && !dialog.open) dialog.showModal();
     return () => { if (dialog?.open) dialog.close(); };
-  }, []);
+  }, [pathname]);
 
   function rememberChoice() {
     if (!hideRef.current?.checked) return;
@@ -27,6 +39,10 @@ export default function DemoNotice() {
       // 저장 기능과 닫기 동작은 독립적으로 동작한다.
     }
   }
+
+  // 메인 페이지가 명확히 아닌 경우 렌더링 차단
+  if (pathname !== null && pathname !== "/") return null;
+
 
   return (
     <dialog ref={dialogRef} className="demo-notice" aria-labelledby="demo-notice-title" aria-describedby="demo-notice-description" onClose={rememberChoice}>
