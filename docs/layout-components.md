@@ -5,7 +5,7 @@
 ## 구성
 
 - `components/nav.tsx` — 전역 GNB (로고·상품/주문내역/견적/관리 링크·세션 표시·로그아웃). 서버 컴포넌트, 세션 기반 조건부 렌더
-- `components/ui.tsx` — `StatusBadge`(상태→토큰 색 매핑), `PageHeader`, `StatCard`, `EmptyState`, `PriceText`(단가 블라인드 내장), `DataGrid`(테이블 대체 카드 그리드: `{key,cells[],error}` 행 → 라벨:값 카드, `cols`에 null이면 라벨 생략, `min`으로 카드 최소폭 조정)
+- `components/ui.tsx` — `StatusBadge`(상태→토큰 색 매핑), `PageHeader`, `StatCard`, `EmptyState`, `PriceText`(단가 블라인드 내장), `DataGrid`(테이블 대체 카드 그리드: `{key,cells[],error}` 행 → `dl/dt/dd` 라벨:값 카드, `role=list/listitem`, `cols` null이면 라벨 생략, 라벨 없는 null 셀은 필드 생략, `min` 카드 최소폭, 빈 rows는 EmptyState)
 - `app/globals.css` — 디자인 토큰 + gnb/btn(ghost/secondary)/badge/st-* 상태색/page-header/stat-grid/empty/`.dgrid`(auto-fill minmax 반응형 카드 그리드)/반응형(720px 브레이크포인트)
 
 ## 테이블 → 그리드 전환 (2026-10-01)
