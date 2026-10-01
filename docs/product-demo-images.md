@@ -14,6 +14,7 @@
 - TDD: 이미지 매핑과 목록 렌더링 테스트 3개 실패 확인 후 구현.
 - `npm test -- tests/product-images.test.tsx tests/access-control.test.ts`: 10개 통과.
 - `npx tsc --noEmit`: 통과.
+- 전체 `npm test`: 29개 파일, 194개 테스트 통과.
 - SVG 8개 XML·외부 참조 검사 및 PNG 렌더링/시각 검수 통과.
 - 승인/비승인 단가 공개 정책, MOQ, 포장배수 표시 유지.
 - 로컬 3000 포트 `/products`는 HTTP 500을 반환하므로 실행 페이지 확인은 아직 완료되지 않음.
