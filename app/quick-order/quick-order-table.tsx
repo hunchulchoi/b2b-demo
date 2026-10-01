@@ -103,12 +103,18 @@ export default function QuickOrderTable({ products }: { products: Row[] }) {
                 value={qty || ""}
                 placeholder="0"
                 aria-label={`${p.name} 주문 수량`}
+                aria-invalid={!!err}
+                aria-describedby={err ? `qo-err-${p.id}` : undefined}
                 onChange={(e) =>
                   setQtys((prev) => ({ ...prev, [p.id]: Number(e.target.value) }))
                 }
               />,
               <span className="num">{qty > 0 ? fmt(qty * p.price) : "-"}</span>,
-              err ? <span className="badge st-REJECTED">{err}</span> : null,
+              err ? (
+                <span id={`qo-err-${p.id}`} className="badge st-REJECTED">
+                  {err}
+                </span>
+              ) : null,
             ],
           };
         })}

@@ -55,8 +55,8 @@ export default function BulkForm() {
           <DataGrid
             min={240}
             cols={["주문번호", "사유"]}
-            rows={result.errors.map((e, i) => ({
-              key: String(i),
+            rows={result.errors.map((e) => ({
+              key: e.orderNo,
               error: true,
               cells: [<span className="num">{e.orderNo}</span>, e.reason],
             }))}
