@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { DEMO_ACCOUNTS, type DemoAccountPreset } from "@/lib/demo-accounts";
+import { NET_TERMS_SCOPE_NOTICE } from "@/lib/commerce-scope";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -152,6 +153,11 @@ export default function LoginPage() {
                     <div className="quick-login-desc">
                       {acc.description}
                     </div>
+                    {acc.id === "buyer" && (
+                      <div className="quick-login-desc">
+                        {NET_TERMS_SCOPE_NOTICE}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <button

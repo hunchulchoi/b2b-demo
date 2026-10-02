@@ -38,7 +38,7 @@ export const DEMO_ACCOUNTS: DemoAccountPreset[] = [
     badgeClass: "badge st-APPROVED",
     email: "buyer@b2b.demo",
     password: "buyer1234!",
-    description: "(주)데모상사 · 단가 열람, 견적 요청, 발주 및 후불 결제",
+    description: "(주)데모상사 · 단가 열람, 견적 요청, 무통장 발주",
     companyName: "(주)데모상사",
     businessNumber: "123-45-67890",
     representative: "홍길동",

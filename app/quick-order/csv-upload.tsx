@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DataGrid } from "@/components/ui";
+import { CSV_SCOPE_NOTICE } from "@/lib/commerce-scope";
 
 interface RowError {
   rowNo: number;
@@ -40,7 +41,7 @@ export default function CsvUpload() {
   }
 
   return (
-    <span>
+    <div>
       <input
         ref={inputRef}
         type="file"
@@ -49,8 +50,9 @@ export default function CsvUpload() {
         onChange={onFile}
       />
       <button className="btn sm secondary" onClick={() => inputRef.current?.click()} disabled={busy}>
-        {busy ? "업로드 중…" : "CSV 업로드"}
+        {busy ? "업로드 중…" : "CSV 업로드 (데모)"}
       </button>
+      <p className="muted">{CSV_SCOPE_NOTICE}</p>
       {msg && <p className="muted">{msg}</p>}
       {errors.length > 0 && (
         <div style={{ marginTop: 12 }}>
@@ -69,6 +71,6 @@ export default function CsvUpload() {
           />
         </div>
       )}
-    </span>
+    </div>
   );
 }

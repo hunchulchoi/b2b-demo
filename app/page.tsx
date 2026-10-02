@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
+import { CSV_SCOPE_NOTICE } from "@/lib/commerce-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function Home() {
         </div>
         <h1>기업 전용 주문·견적 플랫폼</h1>
         <p className="sub" style={{ maxWidth: 640 }}>
-          거래처 승인제 폐쇄몰 환경에서 거래처별 전용 특단가, 대량 발주(퀵오더/CSV), 
+          거래처 승인제 폐쇄몰 환경에서 거래처별 전용 특단가, 대량 발주(퀵오더),
           온라인 견적(RFQ)부터 확정 주문까지 빠르고 명확하게 연결합니다.
         </p>
         <div className="btn-row">
@@ -91,8 +92,9 @@ export default async function Home() {
             </div>
             <h3 className="b2b-step-title">대량 발주 &amp; 온라인 견적 요청(RFQ)</h3>
             <div className="b2b-step-desc">
-              수십 개 품목을 그리드에서 즉시 담는 퀵 오더 패드와 CSV 일괄 업로드를 지원하며, 대량 구매 시 온라인 견적(RFQ) 또는 즉시 발주를 선택할 수 있습니다.
+              퀵오더로 여러 품목을 장바구니에 담은 뒤 견적 요청 또는 무통장 발주를 선택할 수 있습니다.
             </div>
+            <p className="muted">{CSV_SCOPE_NOTICE}</p>
             <div className="b2b-step-chips">
               <span className="b2b-chip warn">수십 품목 퀵오더</span>
               <span className="b2b-chip accent">MOQ/배수 자동검증</span>
@@ -101,7 +103,7 @@ export default async function Home() {
             <div style={{ marginTop: "auto", paddingTop: 12 }}>
               {me ? (
                 <Link href="/quick-order" className="btn sm ghost" style={{ width: "100%", justifyContent: "center" }}>
-                  대량 퀵오더 / CSV 발주 →
+                  대량 퀵오더 / CSV 데모 →
                 </Link>
               ) : (
                 <Link href="/login" className="btn sm ghost" style={{ width: "100%", justifyContent: "center" }}>
