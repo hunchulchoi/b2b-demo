@@ -12,7 +12,8 @@
 
 - 모든 목록·명세 UI가 `.table` 대신 `DataGrid` 카드 그리드를 사용한다 (`tests/data-grid.test.tsx`가 `app/` 내 `className="table"`/`<table>` 잔존을 구조적으로 금지)
 - 전환 범위: 상품/주문/견적 목록·상세, 장바구니, 퀵오더 패드, CSV 오류, 관리자(주문/회원/견적/문의/통계/배송일괄/견적발행) 전체
-- 에러 행은 `error: true` → `.dgrid-card.row-error` (danger-soft 배경)
+- 에러 행은 `error: true` → `.dtgrid-tr.row-error` (`--danger-soft` 배경)
+- 그리드 짝수 표시 행에 스트라이프를 적용한다 (2026-10-02). CSS `nth-child` 대신 렌더 인덱스 기반 `.dtgrid-stripe` 클래스를 붙여 정렬·비행 요소 섞임에도 교대가 유지된다. 행 상태 색은 토큰(`--row-stripe`/`--row-hover`/`--row-error-hover`)으로 정의하고, 셀렉터를 모두 `.dtgrid-tbody … .dtgrid-td` (0,4,0)로 통일해 선언 순서 스트라이프 < hover < error로 cascade를 결정한다. `row-error:hover`(0,5,0)는 에러 행 hover 시 더 진한 danger 톤을 준다
 
 ## 상태 배지 매핑
 

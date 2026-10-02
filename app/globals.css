@@ -14,6 +14,9 @@
   --warn-soft: #FFF4DC;
   --danger: #B42332;
   --danger-soft: #FDEEF0;
+  --row-stripe: #F8F8F4;
+  --row-hover: #F0F0E9;
+  --row-error-hover: #F6DADF;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius: 8px;
   --radius-lg: 12px;
@@ -1041,11 +1044,17 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 .dtgrid-tbody .dtgrid-tr:last-child .dtgrid-td {
   border-bottom: 0;
 }
-.dtgrid-tbody .dtgrid-tr:hover .dtgrid-td {
-  background: #fbfbf9;
+.dtgrid-tbody .dtgrid-tr.dtgrid-stripe .dtgrid-td {
+  background: var(--row-stripe);
 }
-.dtgrid-tr.row-error .dtgrid-td {
+.dtgrid-tbody .dtgrid-tr:hover .dtgrid-td {
+  background: var(--row-hover);
+}
+.dtgrid-tbody .dtgrid-tr.row-error .dtgrid-td {
   background: var(--danger-soft);
+}
+.dtgrid-tbody .dtgrid-tr.row-error:hover .dtgrid-td {
+  background: var(--row-error-hover);
 }
 .dtgrid input[type="number"] {
   width: 110px;

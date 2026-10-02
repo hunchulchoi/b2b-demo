@@ -153,6 +153,42 @@ describe("테이블 → 그리드 전환", () => {
     expect(css).toMatch(/\.dtgrid-th/);
     expect(css).toMatch(/\.dtgrid-td/);
   });
+
+  it("짝수 표시 행에 dtgrid-stripe 클래스가 붙는다", () => {
+    // nth-child 대신 표시 인덱스 클래스 — 정렬·비행 요소 섞임에도 교대 유지
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["이름", "수량"]}
+        rows={[1, 2, 3, 4].map((n) => ({ key: `r${n}`, cells: [`상품${n}`, `${n} EA`] }))}
+      />,
+    );
+    expect(html.match(/dtgrid-stripe/g)?.length).toBe(2);
+    const rows = html.split('role="row"').slice(2); // thead 제외
+    expect(rows[0]).not.toContain("dtgrid-stripe");
+    expect(rows[1]).toContain("dtgrid-stripe");
+  });
+
+  it("스트라이프가 적용되고 hover·error 행이 스트라이프를 덮어쓴다", () => {
+    const css = readFileSync(join(appDir, "globals.css"), "utf-8");
+    // 행 상태 색상은 디자인 토큰으로 정의한다
+    expect(css).toMatch(/--row-stripe:\s*#[0-9a-fA-F]{6}/);
+    expect(css).toMatch(/--row-hover:\s*#[0-9a-fA-F]{6}/);
+    expect(css).toMatch(/--row-error-hover:\s*#[0-9a-fA-F]{6}/);
+    expect(css).toMatch(
+      /\.dtgrid-tbody\s+\.dtgrid-tr\.dtgrid-stripe\s+\.dtgrid-td\s*\{[^}]*background:\s*var\(--row-stripe\)/,
+    );
+    // 모두 (0,4,0)로 동일하므로 선언 순서가 cascade를 결정: stripe < hover < error
+    const stripeIdx = css.indexOf(".dtgrid-tr.dtgrid-stripe .dtgrid-td");
+    const hoverIdx = css.indexOf(".dtgrid-tr:hover .dtgrid-td");
+    const errorIdx = css.indexOf(".dtgrid-tbody .dtgrid-tr.row-error .dtgrid-td");
+    expect(stripeIdx).toBeGreaterThan(-1);
+    expect(hoverIdx).toBeGreaterThan(stripeIdx);
+    expect(errorIdx).toBeGreaterThan(hoverIdx);
+    // error 행도 hover 피드백이 있어야 한다 (5클래스로 항상 우선)
+    expect(css).toMatch(
+      /\.dtgrid-tbody\s+\.dtgrid-tr\.row-error:hover\s+\.dtgrid-td\s*\{[^}]*background:\s*var\(--row-error-hover\)/,
+    );
+  });
 });
 
 describe("전환 페이지 렌더링 회귀", () => {

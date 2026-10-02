@@ -125,11 +125,11 @@ export function DataGrid({
           ))}
         </div>
         <div className="dtgrid-tbody">
-          {table.getRowModel().rows.map((row) => (
+          {table.getRowModel().rows.map((row, i) => (
             <div
               role="row"
               key={row.id}
-              className={`dtgrid-tr${row.original.error ? " row-error" : ""}`}
+              className={`dtgrid-tr${i % 2 === 1 ? " dtgrid-stripe" : ""}${row.original.error ? " row-error" : ""}`}
               aria-invalid={row.original.error || undefined}
             >
               {row.getVisibleCells().map((cell) => (
