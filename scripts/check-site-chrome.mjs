@@ -46,7 +46,18 @@ assert.equal(await evalPage('document.documentElement.scrollWidth <= window.inne
 await evalPage('document.querySelector(".demo-notice-close").click()');
 await waitFor('!document.querySelector(".demo-notice").open');
 fs.writeFileSync(`${screenshotDir}/mobile-page.png`,Buffer.from((await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})).data,'base64'));
-console.log('PASS: native modal, initial focus, confirm close, keyboard modal isolation, repeat display, Escape close, per-tab dismissal, footer and 360px viewport overflow.');
+// 상품 검색창: 입력·버튼 실제 높이 일치 회귀 (데스크톱 52px / 모바일 48px)
+await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+await send('Page.navigate',{url:`${appUrl}/products`});
+await waitFor('Boolean(document.querySelector(".product-search input"))');
+await evalPage('if(document.querySelector(".demo-notice")?.open) document.querySelector(".demo-notice-confirm").click()');
+const dims='(()=>{const f=document.querySelector(".product-search");return[f.querySelector("input").getBoundingClientRect().height,f.querySelector(".btn").getBoundingClientRect().height]})()';
+assert.deepEqual(await evalPage(dims),[52,52]);
+await send('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true});
+await new Promise(r=>setTimeout(r,300));
+assert.deepEqual(await evalPage(dims),[48,48]);
+assert.equal(await evalPage('document.documentElement.scrollWidth <= window.innerWidth'),true);
+console.log('PASS: native modal, initial focus, confirm close, keyboard modal isolation, repeat display, Escape close, per-tab dismissal, footer and 360px viewport overflow, product search input/button equal height.');
  } finally {
   await fetch(`${debugUrl}/json/close/${target.id}`);
   ws.close();

@@ -101,6 +101,24 @@ describe("상품 페이지 검색 UX", () => {
     expect(css).toMatch(/\.search-bar\s*>\s*div\s*\{[^}]*min-width:\s*0/);
   });
 
+  it("검색 버튼이 입력 높이에 맞춰 늘어나도록 CSS가 정의되어 있다", () => {
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+    // stretch로 버튼이 항상 입력과 같은 높이가 되게 한다
+    expect(css).toMatch(/\.product-search\s*\{[^}]*align-items:\s*stretch/);
+    // .btn 기본 패딩을 덮어쓰려면 클래스 선택자가 필요하다
+    expect(css).toMatch(/\.product-search\s*>\s*\.btn\s*\{[^}]*padding-inline:\s*24px/);
+  });
+
+  it("검색 버튼은 sm이 아닌 기본 btn 크기와 submit 타입이다", async () => {
+    // sm(36px/13px)이면 입력(52px/15px)과 크기·폰트가 어긋난다
+    const html = renderToStaticMarkup(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (ProductsPage as any)({ searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toMatch(/<button[^>]*class="btn"/);
+    expect(html).toContain('type="submit"');
+  });
+
   it("자동완성 제안의 긴 상품명이 말줄임 처리된다", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
     const block =
@@ -115,6 +133,8 @@ describe("상품 페이지 검색 UX", () => {
     const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
     const mobile = css.slice(css.indexOf("@media (max-width: 640px)"));
     expect(mobile).toMatch(/\.product-search\s+input\s*\{[^}]*font-size:\s*16px/);
+    expect(mobile).toMatch(/\.product-search\s+input\s*\{[^}]*min-height:\s*48px/);
+    expect(mobile).toMatch(/\.product-search\s*>\s*\.btn\s*\{[^}]*padding-inline:\s*14px/);
   });
 
   it("검색 결과의 상품명에 검색어 하이라이트가 적용된다", async () => {

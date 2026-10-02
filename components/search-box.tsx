@@ -122,7 +122,7 @@ export default function SearchBox({
           </ul>
         )}
       </div>
-      <button className="btn sm">검색</button>
+      <button type="submit" className="btn">검색</button>
     </form>
   );
 }
