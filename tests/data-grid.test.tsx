@@ -7,7 +7,7 @@ import { createDb } from "@/db";
 import { accounts, members, orders } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
 import { getSession } from "@/lib/session";
-import { DataGrid } from "@/components/ui";
+import { DataGrid, PriceText } from "@/components/ui";
 import ProductsPage from "@/app/products/page";
 import OrdersPage from "@/app/orders/page";
 import QuickOrderTable from "@/app/quick-order/quick-order-table";
@@ -145,6 +145,82 @@ describe("테이블 → 그리드 전환", () => {
       if (tablePattern.test(src)) offenders.push(file);
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("숫자 컬럼만 우측 정렬 클래스를 받는다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["SKU", "MOQ", "입력"]}
+        rows={[
+          { key: "r1", cells: ["AC-0001", <span key="a" className="num">10</span>, <input key="b" type="number" />] },
+          { key: "r2", cells: ["AC-0002", <span key="c" className="num">20</span>, <input key="d" type="number" />] },
+        ]}
+      />,
+    );
+    const thead = html.slice(html.indexOf("dtgrid-thead"), html.indexOf("dtgrid-tbody"));
+    const ths = thead.split('role="columnheader"').slice(1);
+    expect(ths[0]).not.toContain("dtgrid-num");
+    expect(ths[1]).toContain("dtgrid-num");
+    expect(ths[2]).toContain("dtgrid-num");
+  });
+
+  it("금액·수량 텍스트는 숫자 컬럼으로, 날짜·코드는 아니다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["합계", "수량", "주문일", "사업자번호"]}
+        rows={[
+          { key: "r1", cells: ["12,000원", "10 EA", "2026-10-02", "123-45-67890"] },
+          { key: "r2", cells: [<span key="p" className="num">3,400원</span>, "-", "2026-10-01", "123-45-67891"] },
+        ]}
+      />,
+    );
+    const thead = html.slice(html.indexOf("dtgrid-thead"), html.indexOf("dtgrid-tbody"));
+    const ths = thead.split('role="columnheader"').slice(1);
+    expect(ths[0]).toContain("dtgrid-num");
+    expect(ths[1]).toContain("dtgrid-num");
+    expect(ths[2]).not.toContain("dtgrid-num");
+    expect(ths[3]).not.toContain("dtgrid-num");
+  });
+
+  it("자유 단위·음수·래퍼 안 number input도 숫자로 판정한다", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={["중량", "할인율", "수량입력"]}
+        rows={[
+          { key: "r1", cells: ["3 KG", "-10%", <div key="w"><input type="number" /></div>] },
+          { key: "r2", cells: ["5 BOX", "-5%", <div key="x"><input type="number" /></div>] },
+        ]}
+      />,
+    );
+    const thead = html.slice(html.indexOf("dtgrid-thead"), html.indexOf("dtgrid-tbody"));
+    const ths = thead.split('role="columnheader"').slice(1);
+    expect(ths[0]).toContain("dtgrid-num");
+    expect(ths[1]).toContain("dtgrid-num");
+    expect(ths[2]).toContain("dtgrid-num");
+  });
+
+  it("num 옵션으로 감지를 명시한다 — 불투명 셀 강제, 순수 숫자 식별자 제외", () => {
+    const html = renderToStaticMarkup(
+      <DataGrid
+        cols={[{ label: "단가", num: true }, { label: "사업자번호", num: false }, "수량"]}
+        rows={[
+          { key: "r", cells: [<PriceText key="p" amount={12000} />, "1234567890", "5"] },
+        ]}
+      />,
+    );
+    const thead = html.slice(html.indexOf("dtgrid-thead"), html.indexOf("dtgrid-tbody"));
+    const ths = thead.split('role="columnheader"').slice(1);
+    expect(ths[0]).toContain("dtgrid-num");
+    expect(ths[1]).not.toContain("dtgrid-num");
+    expect(ths[2]).toContain("dtgrid-num");
+    // 본문 셀도 동일하게 정렬 클래스를 받는다
+    expect(html).toContain('class="dtgrid-td dtgrid-num"');
+  });
+
+  it("숫자 셀 우측 정렬 CSS가 정의되어 있다", () => {
+    const css = readFileSync(join(appDir, "globals.css"), "utf-8");
+    expect(css).toMatch(/\.dtgrid-td\.dtgrid-num\s*\{[^}]*justify-content:\s*flex-end/);
+    expect(css).toMatch(/\.dtgrid-th\.dtgrid-num/);
   });
 
   it("globals.css에 .dtgrid 그리드 스타일이 정의되어 있다", () => {

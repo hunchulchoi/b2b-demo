@@ -1041,6 +1041,16 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.dtgrid-th.dtgrid-num {
+  text-align: right;
+}
+.dtgrid-th.dtgrid-num .dtgrid-sort {
+  flex-direction: row-reverse;
+}
+.dtgrid-td.dtgrid-num {
+  justify-content: flex-end;
+  text-align: right;
+}
 .dtgrid-tbody .dtgrid-tr:last-child .dtgrid-td {
   border-bottom: 0;
 }

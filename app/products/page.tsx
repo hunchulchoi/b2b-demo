@@ -57,7 +57,7 @@ export default async function ProductsPage({
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
         <DataGrid
-          cols={["SKU", "품명", "단위", "단가(공급가)", "MOQ", "포장배수"]}
+          cols={["SKU", "품명", "단위", { label: "단가(공급가)", num: true }, "MOQ", "포장배수"]}
           rows={rows.map((p) => ({
             key: p.id,
             cells: [

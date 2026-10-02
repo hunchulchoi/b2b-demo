@@ -43,7 +43,7 @@ export default async function AdminMembersPage() {
         <EmptyState message="회원이 없습니다" />
       ) : (
         <DataGrid
-          cols={["기업명", "사업자번호", "담당자", "이메일", "첨부", "상태", "처리"]}
+          cols={["기업명", { label: "사업자번호", num: false }, "담당자", "이메일", "첨부", "상태", "처리"]}
           rows={rows.map((r) => ({
             key: r.id,
             cells: [
