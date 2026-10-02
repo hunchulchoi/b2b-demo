@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
@@ -90,6 +91,30 @@ describe("상품 페이지 검색 UX", () => {
     );
     expect(html).toContain('role="combobox"');
     expect(html).toContain("search-suggest");
+  });
+
+  it("검색 입력이 자동완성 래퍼(div) 너비를 채우도록 CSS가 정의되어 있다", () => {
+    // input이 flex:1 래퍼 안에 중첩되어 있어 flex 아이템이 아니므로 width:100%가 필요하다
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+    expect(css).toMatch(/\.search-bar\s+input\s*\{[^}]*width:\s*100%/);
+    // 래퍼는 flex 아이템이므로 좁은 컨테이너에서 줄어들 수 있어야 한다
+    expect(css).toMatch(/\.search-bar\s*>\s*div\s*\{[^}]*min-width:\s*0/);
+  });
+
+  it("자동완성 제안의 긴 상품명이 말줄임 처리된다", () => {
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+    const block =
+      css.match(/\.search-suggest\s+li\s*>\s*span:first-child\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(block).toContain("white-space: nowrap");
+    expect(block).toContain("text-overflow: ellipsis");
+    expect(block).toContain("overflow: hidden");
+    expect(css).toMatch(/\.search-suggest\s+li\s+\.muted\s*\{[^}]*flex-shrink:\s*0/);
+  });
+
+  it("모바일에서 검색 입력이 iOS 자동확대를 방지하는 16px 이상이다", () => {
+    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf-8");
+    const mobile = css.slice(css.indexOf("@media (max-width: 640px)"));
+    expect(mobile).toMatch(/\.product-search\s+input\s*\{[^}]*font-size:\s*16px/);
   });
 
   it("검색 결과의 상품명에 검색어 하이라이트가 적용된다", async () => {

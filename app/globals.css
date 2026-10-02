@@ -295,9 +295,9 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 .hero h1 { font-size: 48px; margin: 16px 0 12px; line-height: 1.2; font-weight: 700; }
 
 .search-bar { display: flex; gap: 8px; margin-bottom: 20px; max-width: 520px; }
-.search-bar input { flex: 1; border: 1px solid var(--ink-3); border-radius: var(--radius); padding: 10px 14px; font-size: 14px; min-height: 44px; }
+.search-bar input { width: 100%; border: 1px solid var(--ink-3); border-radius: var(--radius); padding: 10px 14px; font-size: 14px; min-height: 44px; }
 .product-search { max-width: 760px; gap: 12px; align-items: flex-end; }
-.product-search > div { min-width: 0; }
+.search-bar > div { min-width: 0; }
 .product-search input { min-height: 52px; padding: 12px 16px; font-size: 15px; }
 .product-search > button { min-height: 52px; padding-inline: 24px; flex-shrink: 0; }
 .product-result-info { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; }
@@ -307,7 +307,7 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px
 @media (max-width: 640px) {
   .product-search { max-width: none; gap: 8px; }
   .product-search > button { padding-inline: 14px; }
-  .product-search input { min-height: 48px; }
+  .product-search input { min-height: 48px; font-size: 16px; }
   .product-search > button { min-height: 48px; }
 }
 
@@ -1091,9 +1091,16 @@ mark {
   justify-content: space-between;
   gap: 12px;
 }
+.search-suggest li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .search-suggest li .muted {
   font-family: var(--num);
   font-size: 12px;
+  flex-shrink: 0;
 }
 .search-suggest li[aria-selected="true"],
 .search-suggest li:hover {
