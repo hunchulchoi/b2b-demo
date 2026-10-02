@@ -31,7 +31,8 @@ function autoSortValue(v: ReactNode): string | number {
     }
     return t.toLowerCase();
   }
-  return "";
+  const text = cellText(v);
+  return text ? autoSortValue(text) : "";
 }
 
 // 숫자 + 선택 단위(원/EA/KG/% 등 자유 문자열)·음수 허용 — 날짜·코드는 공백 없는 하이픈으로 거부
@@ -72,11 +73,13 @@ export function DataGrid({
   rows,
   empty = "데이터가 없습니다",
   defaultSort,
+  mobileCards = false,
 }: {
   cols: DataGridCol[];
   rows: DataGridRow[];
   empty?: string;
   defaultSort?: { col: number; desc?: boolean };
+  mobileCards?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>(
     defaultSort ? [{ id: `c${defaultSort.col}`, desc: !!defaultSort.desc }] : [],
@@ -136,7 +139,7 @@ export function DataGrid({
   if (rows.length === 0) return <div className="empty">{empty}</div>;
 
   return (
-    <div className="dtgrid-wrap">
+    <div className={`dtgrid-wrap${mobileCards ? " dtgrid-mobile-cards" : ""}`}>
       <div
         className="dtgrid"
         role="grid"
@@ -195,6 +198,7 @@ export function DataGrid({
               {row.getVisibleCells().map((cell) => (
                 <div
                   role="gridcell"
+                  data-label={mobileCards ? colDefs[cell.column.getIndex()]?.label ?? "" : undefined}
                   className={`dtgrid-td${numericCols.has(cell.column.id) ? " dtgrid-num" : ""}`}
                   key={cell.id}
                 >

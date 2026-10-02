@@ -82,6 +82,7 @@ export default function QuickOrderTable({ products }: { products: Row[] }) {
   return (
     <>
       <DataGrid
+        mobileCards
         cols={["SKU", "품명", "단가", "MOQ", "배수", "수량", "금액", null]}
         rows={products.map((p) => {
           const qty = qtys[p.id] ?? 0;
@@ -91,7 +92,7 @@ export default function QuickOrderTable({ products }: { products: Row[] }) {
             error: !!err,
             cells: [
               <span className="num">{p.sku}</span>,
-              p.name,
+              <span className="commerce-product-name">{p.name}</span>,
               <span className="num">{fmt(p.price)}</span>,
               <span className="num">{p.moq}</span>,
               <span className="num">{p.orderMultiple}</span>,

@@ -57,9 +57,11 @@ export default async function ProductsPage({
         <EmptyState message="등록된 상품이 없습니다" />
       ) : (
         <DataGrid
+          mobileCards
           cols={["SKU", "품명", "단위", { label: "단가(공급가)", num: true }, "MOQ", "포장배수"]}
           rows={rows.map((p) => ({
             key: p.id,
+            sort: [p.sku, p.name, p.unit, showPrice ? priceMap.get(p.id)?.price ?? p.basePrice : "", p.moq, p.orderMultiple],
             cells: [
               <span className="num">
                 <Highlight text={p.sku} query={q} />

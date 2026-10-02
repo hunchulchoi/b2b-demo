@@ -1125,6 +1125,57 @@ mark {
   background: var(--accent-soft);
 }
 
+/* 상품·퀵오더: 같은 행/입력을 모바일에서 라벨이 있는 카드로 표시한다. */
+@media (max-width: 767px) {
+  .dtgrid-mobile-cards .dtgrid { min-width: 0; }
+  .dtgrid-mobile-cards .dtgrid-head {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 8px;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dtgrid-mobile-cards .dtgrid-th { padding: 0 6px; border: 0; background: transparent; }
+  .dtgrid-mobile-cards .dtgrid-th:empty { display: none; }
+  .dtgrid-mobile-cards .dtgrid-sort { min-height: 44px; min-width: 44px; }
+  .dtgrid-mobile-cards .dtgrid-tbody .dtgrid-tr {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .dtgrid-mobile-cards .dtgrid-tbody .dtgrid-tr:last-child { border-bottom: 0; }
+  .dtgrid-mobile-cards .dtgrid-td {
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 0;
+    gap: 12px;
+    overflow-wrap: break-word;
+    word-break: keep-all;
+  }
+  .dtgrid-mobile-cards .dtgrid-td::before {
+    content: attr(data-label);
+    flex: 0 0 76px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  .dtgrid-mobile-cards .dtgrid-td[data-label=""]::before { display: none; }
+  .dtgrid-mobile-cards .dtgrid-td:empty { display: none; }
+  .dtgrid-mobile-cards .dtgrid-td > * { min-width: 0; max-width: 100%; }
+  .dtgrid-mobile-cards .commerce-product-name { overflow-wrap: anywhere; }
+  .dtgrid-mobile-cards .dtgrid-td img { width: 56px; height: 48px; }
+  .dtgrid-mobile-cards input[type="number"] { min-height: 48px; font-size: 16px; max-width: 100%; }
+  .product-search { align-items: flex-start; }
+  .product-search > .btn { min-height: 48px; }
+  .product-search .search-suggest { position: static; margin-top: 4px; max-height: 240px; }
+  .product-search .search-suggest li { flex-wrap: wrap; gap: 4px; min-height: 44px; }
+  .product-search .search-suggest li > span:first-child { flex-basis: 100%; }
+  .product-search .search-suggest li .muted { overflow-wrap: anywhere; }
+}
+
 /* ── 고객센터 탭 ── */
 .tabs {
   display: flex;
