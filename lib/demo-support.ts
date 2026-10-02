@@ -2,9 +2,20 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { faqs, inquiries, members, notices } from "@/db/schema";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
+import { NET_TERMS_SCOPE_NOTICE } from "@/lib/commerce-scope";
 import { answerInquiry, createInquiry } from "@/lib/services/support";
 
 // 고객센터 데모 데이터 — scripts/seed.ts에서 멱등 시드
+
+// 이 두 기본 본문만 교체한다. 운영자가 편집한 내용은 유지한다.
+const LEGACY_NET_TERMS_NOTICE = {
+  title: "후불 결제(여신) 거래 조건 변경 안내",
+  body: "11/1부터 후불 결제 거래처의 여신 한도 및 결제 기한이 거래 등급별로 재조정됩니다. 변경 내용은 마이페이지 > 거래 정보에서 확인하실 수 있습니다.",
+};
+const LEGACY_NET_TERMS_FAQ = {
+  question: "후불 결제(외상) 조건은 어떻게 되나요?",
+  answer: "거래 등급별 여신 한도와 결제 기한(예: 월마감 익월 30일)이 적용됩니다. 신규 거래처는 첫 3회 선결제 후 심사를 거쳐 후불 전환됩니다.",
+};
 
 export const SUPPORT_NOTICES: { title: string; body: string; isPinned?: boolean }[] = [
   {
@@ -18,8 +29,8 @@ export const SUPPORT_NOTICES: { title: string; body: string; isPinned?: boolean 
     isPinned: true,
   },
   {
-    title: "후불 결제(여신) 거래 조건 변경 안내",
-    body: "11/1부터 후불 결제 거래처의 여신 한도 및 결제 기한이 거래 등급별로 재조정됩니다. 변경 내용은 마이페이지 > 거래 정보에서 확인하실 수 있습니다.",
+    title: LEGACY_NET_TERMS_NOTICE.title,
+    body: NET_TERMS_SCOPE_NOTICE,
   },
   {
     title: "신규 카테고리 '안전용품' 오픈",
@@ -40,8 +51,8 @@ export const SUPPORT_FAQS: { category: string; question: string; answer: string 
   },
   {
     category: "결제",
-    question: "후불 결제(외상) 조건은 어떻게 되나요?",
-    answer: "거래 등급별 여신 한도와 결제 기한(예: 월마감 익월 30일)이 적용됩니다. 신규 거래처는 첫 3회 선결제 후 심사를 거쳐 후불 전환됩니다.",
+    question: LEGACY_NET_TERMS_FAQ.question,
+    answer: NET_TERMS_SCOPE_NOTICE,
   },
   {
     category: "주문",
@@ -92,7 +103,7 @@ export const SUPPORT_INQUIRIES: {
   },
 ];
 
-/** 고객센터 데모 데이터 멱등 시드 — 기존 title/question/member+title 존재 시 스킵 */
+/** 고객센터 데모 데이터 멱등 시드 — 기존 항목은 스킵하되 후불 레거시 본문만 조건부 갱신 */
 export async function seedSupportDemo(db: Db) {
   const admin = await db.query.members.findFirst({
     where: eq(members.email, DEMO_ACCOUNTS.find((a) => a.id === "admin")!.email),
@@ -100,13 +111,39 @@ export async function seedSupportDemo(db: Db) {
 
   for (const n of SUPPORT_NOTICES) {
     const dup = await db.query.notices.findFirst({ where: eq(notices.title, n.title) });
-    if (dup) continue;
+    if (dup) {
+      if (n.title === LEGACY_NET_TERMS_NOTICE.title) {
+        const legacyRows = await db.query.notices.findMany({
+          where: and(eq(notices.title, n.title), eq(notices.body, LEGACY_NET_TERMS_NOTICE.body)),
+        });
+        for (const legacy of legacyRows) {
+          await db
+            .update(notices)
+            .set({ body: n.body })
+            .where(and(eq(notices.id, legacy.id), eq(notices.body, LEGACY_NET_TERMS_NOTICE.body)));
+        }
+      }
+      continue;
+    }
     await db.insert(notices).values({ ...n, createdBy: admin?.id ?? null });
   }
 
   for (const [i, f] of SUPPORT_FAQS.entries()) {
     const dup = await db.query.faqs.findFirst({ where: eq(faqs.question, f.question) });
-    if (dup) continue;
+    if (dup) {
+      if (f.question === LEGACY_NET_TERMS_FAQ.question) {
+        const legacyRows = await db.query.faqs.findMany({
+          where: and(eq(faqs.question, f.question), eq(faqs.answer, LEGACY_NET_TERMS_FAQ.answer)),
+        });
+        for (const legacy of legacyRows) {
+          await db
+            .update(faqs)
+            .set({ answer: f.answer })
+            .where(and(eq(faqs.id, legacy.id), eq(faqs.answer, LEGACY_NET_TERMS_FAQ.answer)));
+        }
+      }
+      continue;
+    }
     await db.insert(faqs).values({ ...f, sortOrder: i });
   }
 

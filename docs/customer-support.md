@@ -15,7 +15,8 @@
 ### 데모 데이터
 
 - `lib/demo-support.ts` — `SUPPORT_NOTICES`(4건, 고정 2)·`SUPPORT_FAQS`(7건)·`SUPPORT_INQUIRIES`(buyer 계정 3건: 답변완료 2 + 접수 1)
-- `seedSupportDemo(db)` 멱등 시드 — title/question/member+title 중복 시 스킵, `scripts/seed.ts`에서 호출
+- `seedSupportDemo(db)` 멱등 시드 — title/question/member+title 중복 시 스킵, `scripts/seed.ts`에서 호출. 예외적으로 과거 후불 데모 공지·FAQ의 정확한 기본 본문만 공통 “미확정·별도 견적·현재 주문 화면 선택 불가” 안내로 갱신한다. `id + 기존 본문` 조건으로 조회 이후 동시 편집도 보존한다. 제목·질문·ID·기타 메타데이터는 유지하고, 관리자가 편집한 본문은 자동으로 덮어쓰지 않는다.
+- `tests/support-credit-scope.test.ts` 9건: 새 시드 문구, 정확한 레거시 항목만 갱신, 동일 제목·질문의 편집본과 레거시 중복 행 혼재, 운영자 편집/동시 편집 보존, 반복 실행 멱등, 빈 DB 삽입을 검증한다. [범위 정합성 기록](demo-commerce-scope.md) 참고.
 
 ## 취소/반품/환불
 
