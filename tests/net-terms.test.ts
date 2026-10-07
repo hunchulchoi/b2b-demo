@@ -1,14 +1,15 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
-import { members, products, accounts, orders } from "@/db/schema";
+import { members, products, accounts, orders, quotes, quoteItems } from "@/db/schema";
 import { registerCompany, approveMember } from "@/lib/services/registration";
 import { addToCart } from "@/lib/services/cart";
-import { createOrderFromCart, OrderError } from "@/lib/services/orders";
+import { createOrderFromCart, createOrderFromQuote, OrderError } from "@/lib/services/orders";
 import {
   setCreditPolicy,
   accountCreditStatus,
 } from "@/lib/services/credit";
+import { submitQuoteFromCart, issueQuote } from "@/lib/services/quotes";
 import { hashPassword } from "@/lib/auth";
 
 const db = createDb();
@@ -85,4 +86,29 @@ describe("후불/여신 한도 (M3-6)", () => {
       }),
     ).rejects.toThrow(/여신|한도/);
   });
+});
+
+async function issuedQuote() {
+  await addToCart(db, memberId, productA, 1);
+  const quote = await submitQuoteFromCart(db, memberId, accountId);
+  const lines = await db.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, quote.id) });
+  return issueQuote(db, quote.id, adminId, { lines: lines.map((line) => ({ quoteItemId: line.id, unitPrice: line.unitPrice! })), shippingFee: 0 });
+}
+describe("견적 전환 후불 여신 검증", () => {
+ it("여신 부족이면 견적/주문 전환을 전부 롤백한다", async () => {
+  await setCreditPolicy(db, accountId, { creditLimit: 0, creditTermDays: 30 });
+  const q = await issuedQuote();
+  await expect(createOrderFromQuote(db, q.id, memberId, { paymentMethod: "NET_TERMS", idempotencyKey: `quote-nt-${uniq()}` })).rejects.toThrow(/여신|한도/);
+  expect((await db.query.quotes.findFirst({ where: eq(quotes.id, q.id) }))?.status).toBe("ISSUED");
+  expect(await db.query.orders.findFirst({ where: eq(orders.quoteId, q.id) })).toBeUndefined();
+ });
+ it("한도 내 전환은 후불 기한을 저장한다", async () => {
+  await setCreditPolicy(db, accountId, { creditLimit: 1000000, creditTermDays: 30 });
+  const q = await issuedQuote();
+  const before = Date.now();
+  const order = await createOrderFromQuote(db, q.id, memberId, { paymentMethod: "NET_TERMS", idempotencyKey: `quote-nt-${uniq()}` });
+  expect(order.status).toBe("CREATED");
+  expect(order.paymentDueAt?.getTime()).toBeGreaterThanOrEqual(before + 30 * 86400_000);
+  expect(order.paymentDueAt?.getTime()).toBeLessThanOrEqual(Date.now() + 30 * 86400_000);
+ });
 });

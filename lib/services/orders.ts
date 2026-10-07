@@ -220,18 +220,22 @@ export async function createOrderFromQuote(
   if (q0.status === "ISSUED" && q0.validUntil) {
     const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
     if (q0.validUntil < today) {
-      await db.transaction(async (tx) => {
-        await tx
+      const expired = await db.transaction(async (tx) => {
+        const [updated] = await tx
           .update(quotes)
           .set({ status: "EXPIRED", updatedAt: new Date() })
-          .where(and(eq(quotes.id, quoteId), eq(quotes.status, "ISSUED")));
+          .where(and(eq(quotes.id, quoteId), eq(quotes.status, "ISSUED")))
+          .returning();
+        if (!updated) return false;
         await tx.insert(quoteStatusHistories).values({
           quoteId,
           fromStatus: "ISSUED",
           toStatus: "EXPIRED",
           reason: "유효기간 경과 — 전환 시도 시점 만료",
         });
+        return true;
       });
+      if (!expired) throw new OrderError("견적 상태가 변경되었습니다. 다시 조회해 주세요");
       throw new OrderError("견적 유효기간이 만료되었습니다");
     }
   }
@@ -248,6 +252,15 @@ export async function createOrderFromQuote(
     const items = await tx.query.quoteItems.findMany({ where: eq(quoteItems.quoteId, quoteId) });
     if (items.length === 0) throw new OrderError("견적 라인이 없습니다");
 
+    let termDays: number | null = null;
+    if (method === "NET_TERMS") {
+      try {
+        termDays = (await assertCreditAvailable(tx as unknown as Db, q.accountId, q.grandTotal)).termDays;
+      } catch (e) {
+        if (e instanceof CreditError) throw new OrderError(e.message);
+        throw e;
+      }
+    }
     const dueHours = await bankTransferHours(tx);
     const orderNo = await nextDocNo(tx, "order");
     const [o] = await tx
@@ -259,7 +272,9 @@ export async function createOrderFromQuote(
         quoteId,
         status: pending ? "PAYMENT_PENDING" : "CREATED",
         paymentMethod: method,
-        paymentDueAt: pending ? new Date(Date.now() + dueHours * 3600_000) : null,
+        paymentDueAt: pending
+          ? new Date(Date.now() + dueHours * 3600_000)
+          : termDays != null ? new Date(Date.now() + termDays * 86400_000) : null,
         idempotencyKey: opts.idempotencyKey ?? null,
         supplyTotal: q.supplyTotal,
         vatTotal: q.vatTotal,
