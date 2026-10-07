@@ -13,10 +13,12 @@ export default function SearchBox({
   defaultValue = "",
   placeholder = "품명·SKU·카테고리 검색",
   className,
+  filters,
 }: {
   defaultValue?: string;
   placeholder?: string;
   className?: string;
+  filters?: { category: string; inStock: string };
 }) {
   const [q, setQ] = useState(defaultValue);
   const [items, setItems] = useState<Suggestion[]>([]);
@@ -26,6 +28,13 @@ export default function SearchBox({
   const abortRef = useRef<AbortController>(undefined);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const listId = `search-suggest-${uid}`;
+
+  useEffect(() => {
+    setQ(defaultValue);
+    setItems([]);
+    setOpen(false);
+    setActive(-1);
+  }, [defaultValue]);
 
   useEffect(() => {
     clearTimeout(timer.current);
@@ -61,7 +70,10 @@ export default function SearchBox({
   function pick(s: Suggestion) {
     setQ(s.name);
     setOpen(false);
-    window.location.href = `/products?q=${encodeURIComponent(s.name)}`;
+    const params = new URLSearchParams({ q: s.name });
+    if (filters?.category) params.set("category", filters.category);
+    if (filters?.inStock === "1") params.set("inStock", "1");
+    window.location.href = `/products?${params}`;
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -81,8 +93,11 @@ export default function SearchBox({
 
   return (
     <form method="get" action="/products" className={`search-bar${className ? ` ${className}` : ""}`}>
+      {filters?.category && <input type="hidden" name="category" value={filters.category} />}
+      {filters?.inStock === "1" && <input type="hidden" name="inStock" value="1" />}
       <div style={{ position: "relative", flex: 1 }}>
         <input
+          aria-label="상품 검색"
           name="q"
           value={q}
           placeholder={placeholder}

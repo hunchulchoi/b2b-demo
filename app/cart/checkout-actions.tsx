@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PG_SCOPE_NOTICE } from "@/lib/commerce-scope";
 
 export default function CheckoutActions() {
   const router = useRouter();
@@ -63,8 +64,9 @@ export default function CheckoutActions() {
         </button>
       </div>
       <div className="muted" style={{ fontSize: 12, lineHeight: 1.4 }}>
-        ※ [견적 요청]: 대량 주문 단가 협의 접수 · [주문하기]: 가상계좌/무통장 즉시 발주 생성
+        ※ [견적 요청]: 대량 주문 단가 협의 접수 · [주문하기]: 무통장 주문 생성·관리자 수동 입금 확인
       </div>
+      <p className="scope-note">{PG_SCOPE_NOTICE}</p>
       {err && <div className="form-error">{err}</div>}
     </div>
   );

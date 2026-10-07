@@ -15,17 +15,19 @@ export const dynamic = "force-dynamic";
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; inStock?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "", category = "", inStock = "" } = await searchParams;
   const db = createDb();
   const viewer = await currentViewer();
   const showPrice = canViewPrices(viewer);
+  const categories = await db.query.categories.findMany({ orderBy: (c, { asc }) => [asc(c.sortOrder), asc(c.name)] });
+  const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
 
   let rows;
   let matchedCategories = new Map<string, string>();
   if (q.trim()) {
-    const hits = await searchProducts(db, { query: q });
+    const hits = await searchProducts(db, { query: q, categoryId: category || undefined, inStock: inStock === "1" });
     matchedCategories = new Map(
       hits.flatMap((hit) => (hit.category ? [[hit.productId, hit.category] as const] : [])),
     );
@@ -45,16 +47,32 @@ export default async function ProductsPage({
     });
   }
 
+  rows = rows.filter((p) => (!category || p.categoryId === category) && (inStock !== "1" || p.stockQty > 0));
+
   const priceMap = showPrice
     ? await resolvePrices(db, viewer.accountId ?? null, rows.map((p) => p.id))
     : new Map<string, { price: number; source: string }>();
 
   return (
-    <main className="wrap wide">
+    <main className="wrap wide catalog-page">
       <PageHeader title="상품 목록" sub={showPrice ? undefined : "단가는 승인된 거래처에만 공개됩니다"} />
-      <SearchBox defaultValue={q} className="product-search" />
+      <div className="catalog-tools">
+        <SearchBox key={`search-${JSON.stringify([q, category, inStock])}`} defaultValue={q} className="product-search" filters={{ category, inStock }} />
+        <form key={`filters-${JSON.stringify([q, category, inStock])}`} method="get" action="/products" className="catalog-filters">
+          <input type="hidden" name="q" value={q} />
+          <label htmlFor="catalog-category">카테고리</label>
+          <select id="catalog-category" name="category" defaultValue={category}>
+            <option value="">전체 카테고리</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <label className="catalog-stock"><input type="checkbox" name="inStock" value="1" defaultChecked={inStock === "1"} />재고 있는 상품</label>
+          <button type="submit" className="btn secondary">필터 적용</button>
+          {(q || category || inStock === "1") && <Link href="/products" className="catalog-reset">필터 초기화</Link>}
+        </form>
+      </div>
+      <div className="catalog-results"><span>상품 카탈로그</span><span className="num">{rows.length}개 품목</span></div>
       {rows.length === 0 ? (
-        <EmptyState message="등록된 상품이 없습니다" />
+        <EmptyState message={q || category || inStock === "1" ? "조건에 맞는 상품이 없습니다" : "등록된 상품이 없습니다"} />
       ) : (
         <DataGrid
           mobileCards
@@ -76,12 +94,12 @@ export default async function ProductsPage({
                   style={{ borderRadius: 8, objectFit: "contain", flexShrink: 0 }}
                 />
                 <span className="product-result-info">
-                  <span className="product-result-name">
+                  <Link href={`/products/${p.id}`} className="product-result-name">
                     <Highlight text={p.name} query={q} />
-                  </span>
-                  {matchedCategories.get(p.id) ? (
+                  </Link>
+                  {(categoryNames.get(p.categoryId ?? "") ?? matchedCategories.get(p.id)) ? (
                     <span className="product-result-category">
-                      <Highlight text={matchedCategories.get(p.id)!} query={q} />
+                      <Highlight text={(categoryNames.get(p.categoryId ?? "") ?? matchedCategories.get(p.id))!} query={q} />
                     </span>
                   ) : (
                     <span className="muted product-result-demo">데모 이미지</span>

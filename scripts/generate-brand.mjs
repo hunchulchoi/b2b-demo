@@ -30,10 +30,17 @@ await mkdir(new URL("public/brand/", root), { recursive: true });
 await writeFile(new URL("public/brand/logo.svg", root), logo(ink));
 await writeFile(new URL("public/brand/logo-inverse.svg", root), logo(ivory));
 await writeFile(new URL("public/brand/symbol.svg", root), icon);
-await writeFile(new URL("app/icon.svg", root), icon);
+// 탭에서는 더 굵은 선과 단순한 비율로 식별성을 확보한다.
+const tabMark = `<rect width="64" height="64" rx="14" fill="${blue}"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" transform="rotate(-35 32 32)">
+    <rect x="12" y="22" width="24" height="20" rx="7"/>
+    <rect x="28" y="22" width="24" height="20" rx="7"/>
+  </g>`;
+const tabIcon = svg(64, 64, tabMark, "B2B-DEMO 탭 전용 연결 심볼");
+await writeFile(new URL("app/icon.svg", root), tabIcon);
 
 const sizes = [16, 32];
-const pngs = await Promise.all(sizes.map((size) => sharp(Buffer.from(icon)).resize(size, size).png().toBuffer()));
+const pngs = await Promise.all(sizes.map((size) => sharp(Buffer.from(tabIcon)).resize(size, size).png().toBuffer()));
 const header = Buffer.alloc(6 + sizes.length * 16);
 header.writeUInt16LE(1, 2);
 header.writeUInt16LE(sizes.length, 4);

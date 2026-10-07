@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./site-chrome.css";
+import "./catalog.css";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
 import DemoNotice from "@/components/demo-notice";

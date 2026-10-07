@@ -36,7 +36,7 @@ export interface SearchHit {
 
 export async function searchProducts(
   db: Db,
-  { query, limit = 50 }: { query: string; limit?: number },
+  { query, limit = 50, categoryId, inStock = false }: { query: string; limit?: number; categoryId?: string; inStock?: boolean },
 ): Promise<SearchHit[]> {
   const q = query.trim();
   if (!q) return [];
@@ -49,11 +49,17 @@ export async function searchProducts(
           similarity(sku, ${q}) * 0.8
         ) as score
       from product_index
-      where doc @@ plainto_tsquery('simple', ${q})
+      where exists (
+        select 1 from products p
+        where p.id = product_index.product_id
+          and p.status = 'ACTIVE'
+          ${categoryId ? sql`and p.category_id::text = ${categoryId}` : sql``}
+          ${inStock ? sql`and p.stock_qty > 0` : sql``}
+      ) and (doc @@ plainto_tsquery('simple', ${q})
          or name % ${q}
          or sku % ${q}
          or name ilike '%' || ${q} || '%'
-         or sku ilike '%' || ${q} || '%'
+         or sku ilike '%' || ${q} || '%')
       order by score desc
       limit ${limit}
     `)

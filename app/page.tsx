@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { CSV_SCOPE_NOTICE } from "@/lib/commerce-scope";
+import { CSV_SCOPE_NOTICE, PG_SCOPE_NOTICE } from "@/lib/commerce-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,8 @@ export default async function Home() {
   const me = await getSession();
   return (
     <main className="wrap wide">
-      <section className="hero">
+      <section className="hero hero-layout">
+        <div className="hero-copy">
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <span className="badge">기업 전용 폐쇄몰</span>
           <span className="badge st-INFO">Wishket 158766</span>
@@ -32,6 +33,17 @@ export default async function Home() {
             </Link>
           )}
         </div>
+        </div>
+        <aside className="hero-workflow" aria-label="거래 흐름 요약">
+          <div className="hero-workflow-heading"><span>기업 거래, 한곳에서</span><span className="badge">업무 흐름</span></div>
+          <ol>
+            <li><span className="hero-flow-number">01</span><div><strong>거래처 승인</strong><p>기업 인증 후 전용 단가 확인</p></div></li>
+            <li><span className="hero-flow-number">02</span><div><strong>견적 확정</strong><p>여러 품목의 수량·공급가 협의</p></div></li>
+            <li><span className="hero-flow-number">03</span><div><strong>주문·배송</strong><p>확정 단가로 발주하고 배송 조회</p></div></li>
+          </ol>
+          <div className="hero-workflow-foot">특단가 · MOQ · 주문 가격 스냅샷</div>
+        </aside>
+        <p className="scope-note hero-scope">{PG_SCOPE_NOTICE}</p>
       </section>
 
       <section className="b2b-infographic-wrap" style={{ marginTop: 48 }} aria-labelledby="b2b-workflow-heading">

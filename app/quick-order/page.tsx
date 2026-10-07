@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { asc } from "drizzle-orm";
 import { createDb } from "@/db";
@@ -11,16 +12,18 @@ import CsvUpload from "./csv-upload";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuickOrderPage() {
+export default async function QuickOrderPage({ searchParams }: { searchParams?: Promise<{ sku?: string }> } = {}) {
+  const { sku = "" } = await (searchParams ?? Promise.resolve({} as { sku?: string }));
   const viewer = await currentViewer();
   if (!viewer.memberId) redirect("/login");
   if (!canOrder(viewer)) redirect("/products");
 
   const db = createDb();
-  const rows = await db.query.products.findMany({
+  const allRows = await db.query.products.findMany({
     where: (p, { eq }) => eq(p.status, "ACTIVE"),
     orderBy: [asc(products.sku)],
   });
+  const rows = sku ? allRows.filter((p) => p.sku === sku) : allRows;
   const prices = await resolvePrices(db, viewer.accountId ?? null, rows.map((p) => p.id));
   const data = rows.map((p) => ({
     id: p.id,
@@ -39,6 +42,7 @@ export default async function QuickOrderPage() {
         sub="수량 입력 후 일괄 담기 — MOQ·포장배수 자동 검증"
         actions={<CsvUpload />}
       />
+      {sku && <p className="muted">선택 품목: {sku} · <Link href="/quick-order">전체 품목 보기</Link></p>}
       <QuickOrderTable products={data} />
     </main>
   );

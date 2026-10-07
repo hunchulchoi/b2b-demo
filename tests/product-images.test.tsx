@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 const { findMany, viewer, prices } = vi.hoisted(() => ({ findMany: vi.fn(), viewer: vi.fn(), prices: vi.fn() }));
-vi.mock("@/db", () => ({ createDb: () => ({ query: { products: { findMany } } }) }));
+vi.mock("@/db", () => ({ createDb: () => ({ query: { products: { findMany }, categories: { findMany: async () => [] } } }) }));
 vi.mock("@/lib/viewer", () => ({ currentViewer: viewer }));
 vi.mock("@/lib/pricing-batch", () => ({ resolvePrices: prices }));
 vi.mock("@/lib/search", () => ({ searchProducts: vi.fn() }));
