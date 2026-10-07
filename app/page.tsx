@@ -34,6 +34,8 @@ export default async function Home() {
           )}
         </div>
         </div>
+        <div className="hero-visual">
+          <img className="hero-image" src="/images/hero-procurement.webp" alt="" width={1536} height={1024} fetchPriority="high" />
         <aside className="hero-workflow" aria-label="거래 흐름 요약">
           <div className="hero-workflow-heading"><span>기업 거래, 한곳에서</span><span className="badge">업무 흐름</span></div>
           <ol>
@@ -43,6 +45,7 @@ export default async function Home() {
           </ol>
           <div className="hero-workflow-foot">특단가 · MOQ · 주문 가격 스냅샷</div>
         </aside>
+        </div>
         <p className="scope-note hero-scope">{PG_SCOPE_NOTICE}</p>
       </section>
 

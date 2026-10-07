@@ -1,7 +1,19 @@
 /* 홈과 상품 탐색: 기존 코발트·아이보리 브랜드를 유지한다. */
 h1, h2, h3 { word-break: keep-all; text-wrap: balance; }
-.hero-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); align-items: center; gap: 32px 56px; padding: 44px 0 20px; }
+.hero-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 32px 48px; padding: 44px 0 20px; }
 .hero-copy { min-width: 0; }
+.hero-visual { min-width: 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: 0 16px 40px rgb(32 37 34 / .045); }
+.hero-image { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; }
+.hero-visual .hero-workflow { border: 0; border-radius: 0; box-shadow: none; }
+.hero-visual .hero-workflow-heading { padding: 14px 20px; border-top: 1px solid var(--line); border-bottom: 0; }
+.hero-visual .hero-workflow ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 20px 18px; }
+.hero-visual .hero-workflow li { display: block; padding: 0; }
+.hero-visual .hero-workflow li + li { border-top: 0; }
+.hero-visual .hero-flow-number { display: inline-flex; width: auto; height: auto; background: none; margin-bottom: 6px; font-size: 11px; }
+.hero-visual .hero-workflow strong { display: block; font-size: 13px; }
+.hero-visual .hero-workflow p { font-size: 11px; line-height: 1.6; }
+.hero-visual .hero-workflow-foot { padding: 10px 20px; }
+
 .hero-copy h1 { max-width: 640px; letter-spacing: -.045em; }
 .hero-copy .sub { line-height: 1.85; word-break: keep-all; }
 .hero-copy .btn-row { gap: 12px; }
@@ -49,6 +61,11 @@ h1, h2, h3 { word-break: keep-all; text-wrap: balance; }
 }
 @media (max-width: 767px) {
   .hero-layout { padding-top: 16px; }
+  .hero-visual .hero-workflow ol { grid-template-columns: 1fr; gap: 0; }
+  .hero-visual .hero-workflow li { display: flex; gap: 12px; padding: 10px 0; }
+  .hero-visual .hero-workflow li + li { border-top: 1px solid var(--line); }
+  .hero-visual .hero-flow-number { min-width: 24px; margin-bottom: 0; }
+  .hero-visual .hero-workflow p { font-size: 12px; }
   .hero-workflow-heading { padding: 16px 20px; }
   .hero-workflow ol { padding: 4px 20px; }
   .catalog-tools { padding: 16px; }
