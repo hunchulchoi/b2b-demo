@@ -17,6 +17,14 @@ describe('메인 히어로 이미지', () => {
   expect(html).toContain('aria-label="거래 흐름 요약"');
   expect(html).toContain('href="/products"');
  });
+ it('이미지가 글자 영역까지 히어로 전체 배경을 채우고 카피는 위에 놓인다', async () => {
+  const { default: Home } = await import('@/app/page');
+  const html = renderToStaticMarkup(await Home());
+  expect(html).toMatch(/class="hero-stage"[^>]*>\s*<img[^>]*class="hero-image"[^>]*\/>\s*<div class="hero-copy"/);
+  const css = readFileSync('app/catalog.css', 'utf8');
+  expect(css).toMatch(/\.hero-image\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0[^}]*object-fit:\s*cover/);
+  expect(css).toMatch(/\.hero-stage::after\s*\{[^}]*linear-gradient/);
+ });
  it('모바일 거래 요약을 한 열로 배치해 좁은 화면에서도 읽기 쉽다', () => {
   const css = readFileSync('app/catalog.css', 'utf8');
   const mobile = css.slice(css.indexOf('@media (max-width: 767px)'));

@@ -9,6 +9,8 @@ export default async function Home() {
   return (
     <main className="wrap wide">
       <section className="hero hero-layout">
+        <div className="hero-stage">
+          <img className="hero-image" src="/images/hero-procurement.webp" alt="" width={1536} height={1024} fetchPriority="high" />
         <div className="hero-copy">
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <span className="badge">기업 전용 폐쇄몰</span>
@@ -34,8 +36,8 @@ export default async function Home() {
           )}
         </div>
         </div>
+        </div>
         <div className="hero-visual">
-          <img className="hero-image" src="/images/hero-procurement.webp" alt="" width={1536} height={1024} fetchPriority="high" />
         <aside className="hero-workflow" aria-label="거래 흐름 요약">
           <div className="hero-workflow-heading"><span>기업 거래, 한곳에서</span><span className="badge">업무 흐름</span></div>
           <ol>
