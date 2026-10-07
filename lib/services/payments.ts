@@ -77,7 +77,7 @@ export async function sweepExpiredPayments(db: Db): Promise<number> {
 
   let done = 0;
   for (const o of expired) {
-    await db.transaction(async (tx) => {
+    const cancelled = await db.transaction(async (tx) => {
       const [u] = await tx
         .update(orders)
         .set({ status: "CANCELLED", updatedAt: new Date() })
@@ -89,7 +89,7 @@ export async function sweepExpiredPayments(db: Db): Promise<number> {
           ),
         )
         .returning();
-      if (!u) return; // 동시 처리됨
+      if (!u) return false; // 동시 처리됨
       await tx
         .update(payments)
         .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
@@ -114,8 +114,9 @@ export async function sweepExpiredPayments(db: Db): Promise<number> {
           refId: o.id,
         });
       }
+      return true;
     });
-    done++;
+    if (cancelled) done++;
   }
   return done;
 }

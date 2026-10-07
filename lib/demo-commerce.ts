@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   cartItems,
@@ -6,10 +6,12 @@ import {
   members,
   orders,
   orderStatusHistories,
+  payments,
   products,
   quoteItems,
   quotes,
 } from "@/db/schema";
+import { enqueueEmail } from "./services/notify";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { addToCart } from "@/lib/services/cart";
 import { createOrderFromCart } from "@/lib/services/orders";
@@ -112,7 +114,44 @@ export async function seedCommerceDemo(db: Db) {
     const existing = await db.query.orders.findFirst({
       where: and(eq(orders.idempotencyKey, spec.key), eq(orders.accountId, accountId)),
     });
-    if (existing) continue;
+    if (existing) {
+      const now = new Date();
+      if (existing.status === "PAYMENT_PENDING" && existing.paymentDueAt && existing.paymentDueAt < now) {
+        await db.transaction(async (tx) => {
+          // 조회 이후 입금확인·기한 변경이 있었다면 현재 운영 상태를 보존한다.
+          const [cancelled] = await tx
+            .update(orders)
+            .set({ status: "CANCELLED", updatedAt: now })
+            .where(and(
+              eq(orders.id, existing.id),
+              eq(orders.accountId, accountId),
+              eq(orders.idempotencyKey, spec.key),
+              eq(orders.status, "PAYMENT_PENDING"),
+              lt(orders.paymentDueAt, now),
+            ))
+            .returning();
+          if (!cancelled) return;
+          await tx
+            .update(payments)
+            .set({ status: "CANCELLED", cancelledAt: now, updatedAt: now })
+            .where(and(eq(payments.orderId, existing.id), eq(payments.status, "PENDING")));
+          await tx.insert(orderStatusHistories).values({
+            orderId: existing.id,
+            fromStatus: "PAYMENT_PENDING",
+            toStatus: "CANCELLED",
+            reason: "입금기한 초과 자동취소 (데모 시드)",
+          });
+          await enqueueEmail(tx, {
+            memberId: buyer.id,
+            eventType: "ORDER_AUTO_CANCELLED",
+            refId: existing.id,
+            subject: `[B2B] 주문 ${existing.orderNo} 자동 취소 안내`,
+            body: `주문 ${existing.orderNo}가 입금기한 초과로 자동 취소되었습니다.`,
+          });
+        });
+      }
+      continue;
+    }
 
     for (const [sku, qty] of spec.items) await addToCart(db, buyer.id, bySku.get(sku)!.id, qty);
     const o = await createOrderFromCart(db, buyer.id, accountId, {

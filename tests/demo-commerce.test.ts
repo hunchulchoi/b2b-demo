@@ -3,11 +3,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import { createDb } from "@/db";
 import {
   accounts,
+  emailOutbox,
   cartItems,
   carts,
   members,
   orderItems,
   orders,
+  orderStatusHistories,
   payments,
   products,
   quotes,
@@ -111,7 +113,11 @@ describe("커머스 데모 시드 (seedCommerceDemo)", () => {
     const statuses = ords.map((o) => o.status);
     expect(statuses).toContain("DELIVERED");
     expect(statuses).toContain("SHIPPED");
-    expect(statuses).toContain("PAYMENT_PENDING");
+    const pendingDemo = ords.find((o) => o.idempotencyKey === "demo-order-pending")!;
+    expect(["PAYMENT_PENDING", "CANCELLED"]).toContain(pendingDemo.status);
+    if (pendingDemo.status === "PAYMENT_PENDING") {
+      expect(pendingDemo.paymentDueAt!.getTime()).toBeGreaterThanOrEqual(Date.now());
+    }
 
     // 주문 라인 + 결제 레코드 존재
     for (const o of ords) {
@@ -121,7 +127,9 @@ describe("커머스 데모 시드 (seedCommerceDemo)", () => {
       expect(items.length, `${o.orderNo} 라인 누락`).toBeGreaterThan(0);
       const pay = await db.query.payments.findFirst({ where: eq(payments.orderId, o.id) });
       expect(pay).toBeTruthy();
-      if (o.status !== "PAYMENT_PENDING") expect(pay!.status).toBe("PAID");
+      expect(pay!.status).toBe(
+        o.status === "PAYMENT_PENDING" ? "PENDING" : o.status === "CANCELLED" ? "CANCELLED" : "PAID",
+      );
     }
 
     // 견적 2건 — 발행 1 + 검토중 1
@@ -188,5 +196,41 @@ describe("커머스 데모 시드 (seedCommerceDemo)", () => {
     await seedCommerceDemo(db);
     const after = { o: (await countOrders()).length, q: (await countQuotes()).length, c: await cartQtys() };
     expect(after).toEqual(before);
+  });
+
+  it("만료 데모 주문·결제·이력을 갱신하고 재실행해도 기한과 이력을 보존한다", async () => {
+    // 테스트 변경은 모두 롤백하여 실제 데모 주문의 운영 상태를 보존한다.
+    const rollback = new Error("expiry test rollback");
+    await expect(db.transaction(async (tx) => {
+      const demo = await tx.query.orders.findFirst({
+        where: and(eq(orders.accountId, buyer.accountId), eq(orders.idempotencyKey, "demo-order-pending")),
+      });
+      expect(demo).toBeTruthy();
+      const dueAt = new Date(Date.now() - 60_000);
+      await tx.update(orders).set({ status: "PAYMENT_PENDING", paymentDueAt: dueAt }).where(eq(orders.id, demo!.id));
+      await tx.update(payments).set({ status: "PENDING", cancelledAt: null }).where(eq(payments.orderId, demo!.id));
+      const emailBefore = await tx.query.emailOutbox.findMany({ where: and(eq(emailOutbox.refId, demo!.id), eq(emailOutbox.eventType, "ORDER_AUTO_CANCELLED")) });
+      const historiesBefore = await tx.query.orderStatusHistories.findMany({ where: eq(orderStatusHistories.orderId, demo!.id) });
+
+      await seedCommerceDemo(tx as unknown as typeof db);
+      const after = await tx.query.orders.findFirst({ where: eq(orders.id, demo!.id) });
+      const pay = await tx.query.payments.findFirst({ where: eq(payments.orderId, demo!.id) });
+      expect(after?.status).toBe("CANCELLED");
+      expect(after?.paymentDueAt).toEqual(dueAt);
+      expect(pay?.status).toBe("CANCELLED");
+      expect(pay?.cancelledAt).toBeInstanceOf(Date);
+      const histories = await tx.query.orderStatusHistories.findMany({ where: eq(orderStatusHistories.orderId, demo!.id) });
+      expect(histories).toHaveLength(historiesBefore.length + 1);
+      const emails = await tx.query.emailOutbox.findMany({ where: and(eq(emailOutbox.refId, demo!.id), eq(emailOutbox.eventType, "ORDER_AUTO_CANCELLED")) });
+      expect(emails).toHaveLength(emailBefore.length + 1);
+      expect(histories.some((h) => h.fromStatus === "PAYMENT_PENDING" && h.toStatus === "CANCELLED")).toBe(true);
+
+      await seedCommerceDemo(tx as unknown as typeof db);
+      expect(await tx.query.orders.findFirst({ where: eq(orders.id, demo!.id) })).toEqual(after);
+      expect(await tx.query.payments.findFirst({ where: eq(payments.orderId, demo!.id) })).toEqual(pay);
+      expect(await tx.query.orderStatusHistories.findMany({ where: eq(orderStatusHistories.orderId, demo!.id) })).toHaveLength(histories.length);
+      expect(await tx.query.emailOutbox.findMany({ where: and(eq(emailOutbox.refId, demo!.id), eq(emailOutbox.eventType, "ORDER_AUTO_CANCELLED")) })).toHaveLength(emails.length);
+      throw rollback;
+    })).rejects.toBe(rollback);
   });
 });
