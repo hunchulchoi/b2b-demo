@@ -100,3 +100,10 @@ pg_restore -d $DATABASE_URL backups/b2bdemo-YYYYMMDD-HHMMSS.dump.gz  # 복원(�
 - [ ] 운영 `.env`는 비밀 저장소에만 보관 — 리포에 커밋 금지
 - [ ] PG 가맹 승인 후 `PG_VENDOR` 실구현체로 교체 (docs/pg-onboarding.md)
 - [ ] 백업 cron 등록 + 1회 복원 리허설
+
+## 2026-10-26 Node.js 보안 패치
+
+- Dockerfile의 deps/build/run 베이스를 `node:26.12.1-alpine`으로 고정했다.
+- 같은 Node.js 메이저 안에서 보안 패치 버전을 적용하며, 패키지 잠금 파일은 유지한다.
+- 이미지 리빌드 후 실제 컨테이너의 `node --version`과 서비스 상태를 확인한다.
+- 검증: 고정 베이스의 `node --version` → `v26.12.1`; `git diff --check` 통과. 전체 앱 빌드는 배포 리빌드에서 확인한다.
